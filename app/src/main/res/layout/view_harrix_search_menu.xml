@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/top_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+
+        <LinearLayout
+            android:id="@+id/search_bar_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/small_margin"
+            android:paddingEnd="@dimen/small_margin"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/search_back_icon"
+                android:layout_width="@dimen/list_touch_target_min"
+                android:layout_height="@dimen/list_touch_target_min"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back"
+                android:padding="@dimen/normal_margin"
+                android:src="@drawable/ic_arrow_left_vector" />
+
+            <EditText
+                android:id="@+id/search_edit_text"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:ellipsize="end"
+                android:gravity="start|center_vertical"
+                android:hint="@string/search"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingStart="@dimen/medium_margin"
+                android:paddingEnd="@dimen/medium_margin"
+                android:singleLine="true"
+                android:textSize="@dimen/big_text_size" />
+
+            <ImageButton
+                android:id="@+id/search_clear_icon"
+                android:layout_width="@dimen/list_touch_target_min"
+                android:layout_height="@dimen/list_touch_target_min"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/clear_search"
+                android:padding="@dimen/normal_margin"
+                android:src="@drawable/ic_cross_vector"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+</merge>

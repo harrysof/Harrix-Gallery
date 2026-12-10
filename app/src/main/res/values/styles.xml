@@ -1,0 +1,39 @@
+<resources>
+
+    <style name="AppTheme" parent="AppTheme.Base" />
+
+    <style name="CustomBottomSheetDialogTheme" parent="Theme.Design.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
+    </style>
+
+    <style name="CustomBottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
+    <style name="FullScreenTheme.Base" parent="AppTheme">
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+    </style>
+
+    <style name="FullScreenTheme" parent="FullScreenTheme.Base" />
+
+    <style name="VideoEditorTheme" parent="AppTheme">
+        <item name="android:windowBackground">@color/video_editor_background</item>
+        <item name="android:statusBarColor">@color/video_editor_background</item>
+        <item name="android:navigationBarColor">@color/video_editor_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="colorPrimary">@color/video_editor_accent</item>
+        <item name="colorAccent">@color/video_editor_accent</item>
+    </style>
+
+    <style name="VideoEditorDialogTheme" parent="Theme.MaterialComponents.Dialog.Alert">
+        <item name="colorPrimary">@color/video_editor_accent</item>
+        <item name="colorSecondary">@color/video_editor_accent</item>
+        <item name="android:textColorPrimary">@color/video_editor_text</item>
+        <item name="android:textColorSecondary">#B3FFFFFF</item>
+        <item name="android:windowBackground">@drawable/editor_dialog_background</item>
+        <item name="android:backgroundDimAmount">0.7</item>
+    </style>
+</resources>

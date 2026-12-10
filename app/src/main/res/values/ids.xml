@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="thumbnail_style_tag" type="id" />
+    <item name="media_item_binding_tag" type="id" />
+    <item name="directory_item_binding_tag" type="id" />
+</resources>
