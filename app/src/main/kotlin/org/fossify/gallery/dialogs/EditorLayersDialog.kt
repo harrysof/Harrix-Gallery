@@ -1,0 +1,163 @@
+package org.fossify.gallery.dialogs
+
+import android.app.Activity
+import android.graphics.drawable.LayerDrawable
+import androidx.core.content.res.ResourcesCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.beVisibleIf
+import org.fossify.commons.extensions.getProperBackgroundColor
+import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.onSeekBarChangeListener
+import org.fossify.commons.extensions.updateTextColors
+import org.fossify.gallery.R
+import org.fossify.gallery.adapters.EditorLayersAdapter
+import org.fossify.gallery.databinding.DialogEditorLayersBinding
+import org.fossify.gallery.views.EditorLayersView
+import kotlin.math.roundToInt
+
+class EditorLayersDialog(
+    private val activity: Activity,
+    private val layersView: EditorLayersView,
+    private val onAddLayer: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    private val binding = DialogEditorLayersBinding.inflate(activity.layoutInflater)
+    private val dialog = BottomSheetDialog(activity, R.style.CustomBottomSheetDialogTheme)
+    private var updatingOpacity = false
+
+    private val adapter = EditorLayersAdapter(
+        context = activity,
+        onSelect = { id ->
+            layersView.selectLayer(id)
+            refresh()
+        },
+        onToggleVisibility = { id -> toggleVisibility(id) }
+    )
+
+    val isOpen: Boolean
+        get() = dialog.isShowing
+
+    init {
+        val background = ResourcesCompat.getDrawable(
+            activity.resources,
+            org.fossify.commons.R.drawable.bottom_sheet_bg,
+            activity.theme
+        )
+        (background as? LayerDrawable)
+            ?.findDrawableByLayerId(org.fossify.commons.R.id.bottom_sheet_background)
+            ?.applyColorFilter(activity.getProperBackgroundColor())
+        binding.layersSheetRoot.setBackgroundDrawable(background)
+        dialog.setContentView(binding.layersSheetRoot)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnDismissListener { onDismiss() }
+
+        activity.updateTextColors(binding.layersSheetRoot)
+        val textColor = activity.getProperTextColor()
+        val primaryColor = activity.getProperPrimaryColor()
+
+        binding.layersAddLabel.setTextColor(primaryColor)
+        binding.layersAddIcon.applyColorFilter(primaryColor)
+        binding.layersReset.applyColorFilter(textColor)
+        binding.layersMoveDown.applyColorFilter(textColor)
+        binding.layersMoveUp.applyColorFilter(textColor)
+        binding.layersDelete.applyColorFilter(textColor)
+        binding.layersOpacityValue.setTextColor(textColor)
+        binding.layersOpacity.setColors(textColor, primaryColor, activity.getProperBackgroundColor())
+
+        binding.layersList.layoutManager = LinearLayoutManager(activity, RecyclerView.HORIZONTAL, false)
+        binding.layersList.adapter = adapter
+
+        binding.layersAdd.setOnClickListener { onAddLayer() }
+        binding.layersReset.setOnClickListener { resetSelectedLayer() }
+        binding.layersMoveUp.setOnClickListener { moveSelectedLayer(1) }
+        binding.layersMoveDown.setOnClickListener { moveSelectedLayer(-1) }
+        binding.layersDelete.setOnClickListener { deleteSelectedLayer() }
+        binding.layersOpacity.onSeekBarChangeListener { progress ->
+            if (updatingOpacity) return@onSeekBarChangeListener
+            val layer = layersView.selectedLayer() ?: return@onSeekBarChangeListener
+            layersView.setLayerAlpha(layer.id, (progress * 255f / 100f).roundToInt())
+            binding.layersOpacityValue.text = activity.getString(R.string.layer_opacity_value, progress)
+        }
+    }
+
+    fun show() {
+        if (!dialog.isShowing) {
+            dialog.show()
+        }
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        refresh()
+    }
+
+    fun dismiss() {
+        dialog.dismiss()
+    }
+
+    fun refresh() {
+        val layers = layersView.layerSnapshot()
+        val selectedLayer = layersView.selectedLayer()
+        val topFirst = layers.asReversed()
+        adapter.submit(topFirst, selectedLayer?.id)
+
+        binding.layersEmpty.beVisibleIf(layers.isEmpty())
+        binding.layersList.beVisibleIf(layers.isNotEmpty())
+        binding.layersControls.alpha = if (selectedLayer != null) 1f else 0.4f
+
+        val selectedIndex = layers.indexOfFirst { it.id == selectedLayer?.id }
+        val canMoveUp = selectedLayer != null && selectedIndex >= 0 && selectedIndex < layers.lastIndex
+        val canMoveDown = selectedLayer != null && selectedIndex > 0
+        val hasSelection = selectedLayer != null
+
+        binding.layersOpacity.isEnabled = hasSelection
+        binding.layersReset.isEnabled = hasSelection
+        binding.layersMoveUp.isEnabled = canMoveUp
+        binding.layersMoveDown.isEnabled = canMoveDown
+        binding.layersDelete.isEnabled = hasSelection
+        binding.layersReset.alpha = if (hasSelection) 1f else 0.35f
+        binding.layersMoveUp.alpha = if (canMoveUp) 1f else 0.35f
+        binding.layersMoveDown.alpha = if (canMoveDown) 1f else 0.35f
+        binding.layersDelete.alpha = if (hasSelection) 1f else 0.35f
+
+        updatingOpacity = true
+        val opacity = if (selectedLayer != null) {
+            (selectedLayer.alpha * 100f / 255f).roundToInt()
+        } else {
+            100
+        }
+        binding.layersOpacity.progress = opacity
+        binding.layersOpacityValue.text = activity.getString(R.string.layer_opacity_value, opacity)
+        updatingOpacity = false
+
+        if (selectedLayer != null) {
+            val topIndex = topFirst.indexOfFirst { it.id == selectedLayer.id }
+            if (topIndex != -1) {
+                binding.layersList.scrollToPosition(topIndex)
+            }
+        }
+    }
+
+    private fun moveSelectedLayer(offset: Int) {
+        layersView.selectedLayer()?.let { layersView.moveLayer(it.id, offset) }
+        refresh()
+    }
+
+    private fun resetSelectedLayer() {
+        layersView.selectedLayer()?.let { layersView.resetLayer(it.id) }
+        refresh()
+    }
+
+    private fun deleteSelectedLayer() {
+        layersView.selectedLayer()?.let { layersView.removeLayer(it.id) }
+        refresh()
+    }
+
+    private fun toggleVisibility(id: Long) {
+        val layer = layersView.layerSnapshot().firstOrNull { it.id == id } ?: return
+        layersView.setLayerVisible(id, !layer.visible)
+        refresh()
+    }
+}

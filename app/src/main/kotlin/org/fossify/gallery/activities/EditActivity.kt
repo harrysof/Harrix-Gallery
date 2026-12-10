@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.provider.MediaStore
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.graphics.scale
 import androidx.core.net.toUri
@@ -57,6 +58,7 @@ import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.R
 import org.fossify.gallery.adapters.FiltersAdapter
 import org.fossify.gallery.databinding.ActivityEditBinding
+import org.fossify.gallery.dialogs.EditorLayersDialog
 import org.fossify.gallery.dialogs.OtherAspectRatioDialog
 import org.fossify.gallery.dialogs.ResizeDialog
 import org.fossify.gallery.dialogs.SaveAsDialog
@@ -78,8 +80,10 @@ import org.fossify.gallery.helpers.ASPECT_RATIO_OTHER
 import org.fossify.gallery.helpers.ASPECT_RATIO_SIXTEEN_NINE
 import org.fossify.gallery.helpers.ColorModeHelper
 import org.fossify.gallery.helpers.FilterThumbnailsManager
+import org.fossify.gallery.helpers.LayerImageLoader
 import org.fossify.gallery.helpers.getPermissionToRequest
 import org.fossify.gallery.models.FilterItem
+import org.fossify.gallery.views.EditorLayersView
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
@@ -100,9 +104,16 @@ class EditActivity : BaseCropActivity() {
         private const val PRIMARY_ACTION_FILTER = 1
         private const val PRIMARY_ACTION_CROP_ROTATE = 2
         private const val PRIMARY_ACTION_DRAW = 3
+        private const val PRIMARY_ACTION_LAYERS = 4
 
         private const val CROP_ROTATE_NONE = 0
         private const val CROP_ROTATE_ASPECT_RATIO = 1
+
+        private const val LAYERS_PREVIEW_MAX_SIZE = 2048
+
+        private enum class LayersBaseSource {
+            FILTER, CROP, DRAW
+        }
     }
 
     private lateinit var saveUri: Uri
@@ -121,7 +132,16 @@ class EditActivity : BaseCropActivity() {
     private var oldExif: ExifInterface? = null
     private var filterInitialBitmap: Bitmap? = null
     private var originalUri: Uri? = null
+    private var layersBaseSource = LayersBaseSource.CROP
+    private var layersDialog: EditorLayersDialog? = null
+    private var layersBaseRequestId = 0
     private val binding by viewBinding(ActivityEditBinding::inflate)
+
+    private val pickLayerImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            addLayerFromUri(uri)
+        }
+    }
 
     private var overwriteRequested = false
 
@@ -251,6 +271,8 @@ class EditActivity : BaseCropActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        layersDialog?.dismiss()
+        binding.editorLayersView.clear()
         ColorModeHelper.resetColorMode(this)
     }
 
@@ -258,6 +280,7 @@ class EditActivity : BaseCropActivity() {
         binding.defaultImageView.beVisible()
         binding.cropImageView.beGone()
         binding.editorDrawCanvas.beGone()
+        binding.editorLayersView.beGone()
 
         val options = RequestOptions()
             .skipMemoryCache(true)
@@ -299,6 +322,16 @@ class EditActivity : BaseCropActivity() {
                         }
                     } else {
                         filterInitialBitmap = bitmap
+                        if (binding.editorLayersView.hasVisibleLayers()) {
+                            val filterItem = currentFilter ?: getFiltersAdapter()?.getCurrentFilter()
+                            if (filterItem != null) {
+                                applyFilter(filterItem)
+                            } else {
+                                binding.defaultImageView.setImageBitmap(
+                                    EditorLayersView.compositeOn(bitmap, binding.editorLayersView.layerSnapshot())
+                                )
+                            }
+                        }
                     }
 
                     if (isCropIntent) {
@@ -314,6 +347,7 @@ class EditActivity : BaseCropActivity() {
     private fun loadCropImageView() {
         binding.defaultImageView.beGone()
         binding.editorDrawCanvas.beGone()
+        binding.editorLayersView.beGone()
         binding.cropImageView.apply {
             beVisible()
             setImageUriAsync(uri)
@@ -330,6 +364,7 @@ class EditActivity : BaseCropActivity() {
     private fun loadDrawCanvas() {
         binding.defaultImageView.beGone()
         binding.cropImageView.beGone()
+        binding.editorLayersView.beGone()
         binding.editorDrawCanvas.beVisible()
 
         if (!wasDrawCanvasPositioned) {
@@ -381,6 +416,7 @@ class EditActivity : BaseCropActivity() {
         overwriteRequested = overwrite
         setOldExif()
         when {
+            binding.editorLayersView.isVisible() -> saveLayersImage()
             binding.cropImageView.isVisible() -> cropImage()
             binding.editorDrawCanvas.isVisible() -> saveDrawnImage()
             else -> saveFilteredImage(overwrite)
@@ -390,7 +426,7 @@ class EditActivity : BaseCropActivity() {
     private fun saveDrawnImage() {
         saveBitmap(
             overwrite = overwriteRequested,
-            bitmap = binding.editorDrawCanvas.getBitmap()
+            bitmap = composeLayers(binding.editorDrawCanvas.getBitmap())
         )
     }
 
@@ -405,7 +441,9 @@ class EditActivity : BaseCropActivity() {
 
         if (isSharingBitmap) {
             isSharingBitmap = false
-            shareBitmap(bitmap)
+            ensureBackgroundThread {
+                shareBitmap(composeLayers(bitmap))
+            }
             return
         }
 
@@ -420,7 +458,9 @@ class EditActivity : BaseCropActivity() {
             return
         }
 
-        saveBitmap(overwriteRequested, bitmap, showSavingToast = true)
+        ensureBackgroundThread {
+            saveBitmap(overwriteRequested, composeLayers(bitmap), showSavingToast = true)
+        }
     }
 
     private fun getOriginalBitmap(): Bitmap {
@@ -448,20 +488,34 @@ class EditActivity : BaseCropActivity() {
     private fun saveFilteredImage(overwrite: Boolean) {
         if (overwrite) {
             withFilteredImage {
-                saveBitmap(true, it)
+                saveBitmap(true, composeLayers(it))
             }
         } else {
             resolveSaveAsPath { path ->
                 withFilteredImage {
-                    saveBitmapToPath(it, path, showSavingToast = true)
+                    saveBitmapToPath(composeLayers(it), path, showSavingToast = true)
                 }
             }
         }
     }
 
     private fun shareImage() {
+        val layersFilter = if (binding.editorLayersView.isVisible() && layersBaseSource == LayersBaseSource.FILTER) {
+            getFiltersAdapter()?.getCurrentFilter()?.filter
+        } else {
+            null
+        }
         ensureBackgroundThread {
             when {
+                binding.editorLayersView.isVisible() -> {
+                    val base = getLayersFullResBase(layersFilter)
+                    if (base == null) {
+                        runOnUiThread { toast(org.fossify.commons.R.string.unknown_error_occurred) }
+                    } else {
+                        shareBitmap(composeLayers(base))
+                    }
+                }
+
                 binding.defaultImageView.isVisible() -> {
                     val currentFilter = getFiltersAdapter()?.getCurrentFilter()
                     if (currentFilter == null) {
@@ -471,7 +525,7 @@ class EditActivity : BaseCropActivity() {
 
                     val originalBitmap = getOriginalBitmap()
                     currentFilter.filter.processFilter(originalBitmap)
-                    shareBitmap(originalBitmap)
+                    shareBitmap(composeLayers(originalBitmap))
                 }
 
                 binding.cropImageView.isVisible() -> {
@@ -481,7 +535,7 @@ class EditActivity : BaseCropActivity() {
                     }
                 }
 
-                binding.editorDrawCanvas.isVisible() -> shareBitmap(binding.editorDrawCanvas.getBitmap())
+                binding.editorDrawCanvas.isVisible() -> shareBitmap(composeLayers(binding.editorDrawCanvas.getBitmap()))
             }
         }
     }
@@ -505,6 +559,7 @@ class EditActivity : BaseCropActivity() {
         setupCropRotateActionButtons()
         setupAspectRatioButtons()
         setupDrawButtons()
+        setupLayersButtons()
     }
 
     private fun setupPrimaryActionButtons() {
@@ -519,10 +574,15 @@ class EditActivity : BaseCropActivity() {
         binding.bottomEditorPrimaryActions.bottomPrimaryDraw.setOnClickListener {
             bottomDrawClicked()
         }
+
+        binding.bottomEditorPrimaryActions.bottomPrimaryLayers.setOnClickListener {
+            bottomLayersClicked()
+        }
         arrayOf(
             binding.bottomEditorPrimaryActions.bottomPrimaryFilter,
             binding.bottomEditorPrimaryActions.bottomPrimaryCropRotate,
-            binding.bottomEditorPrimaryActions.bottomPrimaryDraw
+            binding.bottomEditorPrimaryActions.bottomPrimaryDraw,
+            binding.bottomEditorPrimaryActions.bottomPrimaryLayers
         ).forEach {
             it.showContentDescriptionOnLongClick()
         }
@@ -551,6 +611,15 @@ class EditActivity : BaseCropActivity() {
             PRIMARY_ACTION_NONE
         } else {
             PRIMARY_ACTION_DRAW
+        }
+        updatePrimaryActionButtons()
+    }
+
+    private fun bottomLayersClicked() {
+        currPrimaryAction = if (currPrimaryAction == PRIMARY_ACTION_LAYERS) {
+            PRIMARY_ACTION_NONE
+        } else {
+            PRIMARY_ACTION_LAYERS
         }
         updatePrimaryActionButtons()
     }
@@ -649,6 +718,237 @@ class EditActivity : BaseCropActivity() {
         }
     }
 
+    private fun setupLayersButtons() {
+        val actions = binding.bottomEditorLayersActions
+        actions.bottomLayersAdd.contentDescription = getString(R.string.add_layer_image)
+        actions.bottomLayersPanel.contentDescription = getString(R.string.layers)
+
+        actions.bottomLayersAdd.setOnClickListener {
+            pickLayerImage.launch("image/*")
+        }
+        actions.bottomLayersPanel.setOnClickListener {
+            showLayersPanel()
+        }
+        arrayOf(actions.bottomLayersAdd, actions.bottomLayersPanel).forEach {
+            it.showContentDescriptionOnLongClick()
+        }
+
+        binding.editorLayersView.onSelectionChanged = {
+            layersDialog?.refresh()
+        }
+        binding.editorLayersView.onLayersChanged = {
+            updateLayersBottomBar()
+            layersDialog?.refresh()
+        }
+        updateLayersBottomBar()
+    }
+
+    private fun showLayersMode() {
+        val source = when {
+            binding.cropImageView.isVisible() -> LayersBaseSource.CROP
+            binding.defaultImageView.isVisible() -> LayersBaseSource.FILTER
+            binding.editorDrawCanvas.isVisible() -> LayersBaseSource.DRAW
+            else -> LayersBaseSource.FILTER
+        }
+        layersBaseSource = source
+        binding.editorLayersView.beVisible()
+        captureLayersBase(source)
+    }
+
+    private fun captureLayersBase(source: LayersBaseSource) {
+        val requestId = ++layersBaseRequestId
+        binding.layersProgress.beVisible()
+
+        when (source) {
+            LayersBaseSource.DRAW -> {
+                binding.editorLayersView.setBaseBitmap(binding.editorDrawCanvas.getBitmap())
+                binding.layersProgress.beGone()
+            }
+
+            LayersBaseSource.FILTER -> {
+                val currentFilter = getFiltersAdapter()?.getCurrentFilter()?.filter
+                ensureBackgroundThread {
+                    val base = buildLayersFilterBase(currentFilter)
+                    runOnUiThread {
+                        if (requestId != layersBaseRequestId) return@runOnUiThread
+                        binding.layersProgress.beGone()
+                        if (base != null) {
+                            binding.editorLayersView.setBaseBitmap(base)
+                        } else {
+                            toast(org.fossify.commons.R.string.unknown_error_occurred)
+                        }
+                    }
+                }
+            }
+
+            LayersBaseSource.CROP -> {
+                ensureBackgroundThread {
+                    val base = buildLayersCropBase()
+                    runOnUiThread {
+                        if (requestId != layersBaseRequestId) return@runOnUiThread
+                        binding.layersProgress.beGone()
+                        if (base != null) {
+                            binding.editorLayersView.setBaseBitmap(base)
+                        } else {
+                            toast(org.fossify.commons.R.string.unknown_error_occurred)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun buildLayersFilterBase(filter: Filter?): Bitmap? {
+        return try {
+            val source = filterInitialBitmap ?: getOriginalBitmap()
+            val bitmap = Bitmap.createBitmap(scaleDownForPreview(source))
+            filter?.processFilter(bitmap) ?: bitmap
+        } catch (e: OutOfMemoryError) {
+            toast(org.fossify.commons.R.string.out_of_memory_error)
+            null
+        } catch (e: Exception) {
+            showErrorToast(e)
+            null
+        }
+    }
+
+    private fun buildLayersCropBase(): Bitmap? {
+        return try {
+            val cropped = binding.cropImageView.getCroppedImage()
+            scaleDownForPreview(cropped ?: getOriginalBitmap())
+        } catch (e: OutOfMemoryError) {
+            toast(org.fossify.commons.R.string.out_of_memory_error)
+            null
+        } catch (e: Exception) {
+            showErrorToast(e)
+            null
+        }
+    }
+
+    private fun scaleDownForPreview(bitmap: Bitmap): Bitmap {
+        val maxSide = max(bitmap.width, bitmap.height)
+        if (maxSide <= LAYERS_PREVIEW_MAX_SIZE) {
+            return bitmap
+        }
+
+        val scale = LAYERS_PREVIEW_MAX_SIZE.toFloat() / maxSide
+        val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
+        val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(bitmap, width, height, true)
+    }
+
+    private fun showLayersPanel() {
+        if (binding.editorLayersView.selectedLayer() == null && binding.editorLayersView.layerCount() > 0) {
+            binding.editorLayersView.layerSnapshot().lastOrNull()?.let {
+                binding.editorLayersView.selectLayer(it.id)
+            }
+        }
+
+        if (layersDialog?.isOpen == true) {
+            layersDialog?.refresh()
+            return
+        }
+
+        layersDialog = EditorLayersDialog(
+            activity = this,
+            layersView = binding.editorLayersView,
+            onAddLayer = { pickLayerImage.launch("image/*") },
+            onDismiss = { layersDialog = null }
+        )
+        layersDialog?.show()
+    }
+
+    private fun updateLayersBottomBar() {
+        val count = binding.editorLayersView.layerCount()
+        binding.bottomEditorLayersActions.bottomLayersPanelLabel.text = if (count > 0) {
+            getString(R.string.layers_with_count, count)
+        } else {
+            getString(R.string.layers)
+        }
+    }
+
+    private fun addLayerFromUri(uri: Uri) {
+        ensureBackgroundThread {
+            try {
+                val loaded = LayerImageLoader.load(this, uri)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (loaded == null) {
+                        toast(R.string.layer_image_failed)
+                        return@runOnUiThread
+                    }
+
+                    val name = loaded.name?.takeIf { it.isNotBlank() } ?: getString(R.string.layer_name_default)
+                    binding.editorLayersView.addLayer(loaded.bitmap, name)
+                    updateLayersBottomBar()
+                    layersDialog?.refresh()
+                }
+            } catch (e: OutOfMemoryError) {
+                runOnUiThread { toast(org.fossify.commons.R.string.out_of_memory_error) }
+            } catch (e: Exception) {
+                showErrorToast(e)
+            }
+        }
+    }
+
+    private fun saveLayersImage() {
+        val layers = binding.editorLayersView.layerSnapshot()
+        val currentFilter = if (layersBaseSource == LayersBaseSource.FILTER) {
+            getFiltersAdapter()?.getCurrentFilter()?.filter
+        } else {
+            null
+        }
+        when (layersBaseSource) {
+            LayersBaseSource.DRAW -> {
+                saveBitmap(
+                    overwrite = overwriteRequested,
+                    bitmap = EditorLayersView.compositeOn(binding.editorDrawCanvas.getBitmap(), layers)
+                )
+            }
+
+            else -> ensureBackgroundThread {
+                val base = getLayersFullResBase(currentFilter)
+                if (base == null) {
+                    runOnUiThread { toast(org.fossify.commons.R.string.unknown_error_occurred) }
+                    return@ensureBackgroundThread
+                }
+
+                val composed = try {
+                    EditorLayersView.compositeOn(base, layers)
+                } catch (e: OutOfMemoryError) {
+                    runOnUiThread { toast(org.fossify.commons.R.string.out_of_memory_error) }
+                    return@ensureBackgroundThread
+                }
+                runOnUiThread { saveBitmap(overwriteRequested, composed) }
+            }
+        }
+    }
+
+    private fun getLayersFullResBase(filter: Filter?): Bitmap? {
+        return try {
+            when (layersBaseSource) {
+                LayersBaseSource.CROP -> binding.cropImageView.getCroppedImage() ?: getOriginalBitmap()
+                LayersBaseSource.FILTER -> {
+                    val original = getOriginalBitmap()
+                    filter?.processFilter(original)
+                    original
+                }
+
+                LayersBaseSource.DRAW -> binding.editorDrawCanvas.getBitmap()
+            }
+        } catch (e: OutOfMemoryError) {
+            toast(org.fossify.commons.R.string.out_of_memory_error)
+            null
+        } catch (e: Exception) {
+            showErrorToast(e)
+            null
+        }
+    }
+
+    private fun composeLayers(base: Bitmap): Bitmap {
+        return EditorLayersView.compositeOn(base, binding.editorLayersView.layerSnapshot())
+    }
+
     private fun updateBrushSize(percent: Int) {
         binding.editorDrawCanvas.updateBrushSize(percent)
         val scale = max(0.03f, percent / 100f)
@@ -657,18 +957,26 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun updatePrimaryActionButtons() {
+        val wasLayersVisible = binding.editorLayersView.isVisible()
+        if (currPrimaryAction != PRIMARY_ACTION_LAYERS && currPrimaryAction != PRIMARY_ACTION_NONE) {
+            binding.editorLayersView.beGone()
+        }
+
         if (binding.cropImageView.isGone() && currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE) {
             loadCropImageView()
-        } else if (binding.defaultImageView.isGone() && currPrimaryAction == PRIMARY_ACTION_FILTER) {
+        } else if (currPrimaryAction == PRIMARY_ACTION_FILTER && (binding.defaultImageView.isGone() || wasLayersVisible)) {
             loadDefaultImageView()
         } else if (binding.editorDrawCanvas.isGone() && currPrimaryAction == PRIMARY_ACTION_DRAW) {
             loadDrawCanvas()
+        } else if (binding.editorLayersView.isGone() && currPrimaryAction == PRIMARY_ACTION_LAYERS) {
+            showLayersMode()
         }
 
         arrayOf(
             binding.bottomEditorPrimaryActions.bottomPrimaryFilter,
             binding.bottomEditorPrimaryActions.bottomPrimaryCropRotate,
-            binding.bottomEditorPrimaryActions.bottomPrimaryDraw
+            binding.bottomEditorPrimaryActions.bottomPrimaryDraw,
+            binding.bottomEditorPrimaryActions.bottomPrimaryLayers
         ).forEach {
             it.applyColorFilter(Color.WHITE)
         }
@@ -677,6 +985,7 @@ class EditActivity : BaseCropActivity() {
             PRIMARY_ACTION_FILTER -> binding.bottomEditorPrimaryActions.bottomPrimaryFilter
             PRIMARY_ACTION_CROP_ROTATE -> binding.bottomEditorPrimaryActions.bottomPrimaryCropRotate
             PRIMARY_ACTION_DRAW -> binding.bottomEditorPrimaryActions.bottomPrimaryDraw
+            PRIMARY_ACTION_LAYERS -> binding.bottomEditorPrimaryActions.bottomPrimaryLayers
             else -> null
         }
 
@@ -684,6 +993,8 @@ class EditActivity : BaseCropActivity() {
         binding.bottomEditorFilterActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_FILTER)
         binding.bottomEditorCropRotateActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE)
         binding.bottomEditorDrawActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_DRAW)
+        binding.bottomEditorLayersActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_LAYERS)
+        updateLayersBottomBar()
 
         if (currPrimaryAction == PRIMARY_ACTION_FILTER && binding.bottomEditorFilterActions.bottomActionsFilterList.adapter == null) {
             ensureBackgroundThread {
@@ -752,8 +1063,13 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun applyFilter(filterItem: FilterItem) {
-        val newBitmap = Bitmap.createBitmap(filterInitialBitmap!!)
-        binding.defaultImageView.setImageBitmap(filterItem.filter.processFilter(newBitmap))
+        val newBitmap = filterItem.filter.processFilter(Bitmap.createBitmap(filterInitialBitmap!!)) ?: return
+        val displayedBitmap = if (binding.editorLayersView.hasVisibleLayers()) {
+            EditorLayersView.compositeOn(newBitmap, binding.editorLayersView.layerSnapshot())
+        } else {
+            newBitmap
+        }
+        binding.defaultImageView.setImageBitmap(displayedBitmap)
     }
 
     private fun updateAspectRatio(aspectRatio: Int) {

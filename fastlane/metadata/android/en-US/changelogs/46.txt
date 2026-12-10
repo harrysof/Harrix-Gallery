@@ -1,0 +1,3 @@
+Added:
+- Image layers in the photo editor: import images on top of a photo, move, resize and rotate them, and manage them in a new layer panel
+- Layer panel with thumbnails, reordering, opacity, visibility, reset and delete actions

@@ -7,7 +7,7 @@
 Unleash memories, not personal data. Fossify Gallery is the ultimate photo and video app that's as powerful as it is private. No ads, no unnecessary permissions – just a seamless experience tailored for you.
 
 **🖼️ PHOTO EDITING AT YOUR FINGERTIPS:**  
-Enhance your photos with our basic yet powerful photo editor. Crop, resize, rotate, flip, draw, and apply stunning filters, all without compromising your privacy. Take control of your memories like never before.
+Enhance your photos with our basic yet powerful photo editor. Crop, resize, rotate, flip, draw, apply stunning filters, and compose imported image layers, all without compromising your privacy. Take control of your memories like never before.
 
 **🌐 PRIVACY FIRST, ALWAYS:**  
 Your privacy matters. Ditch the data-hungry giants. Fossify Gallery puts you in control. Strip away EXIF metadata like GPS coordinates and camera details, keeping your memories yours, and yours alone.

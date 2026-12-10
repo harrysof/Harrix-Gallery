@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-10
+### Added
+- Image layers in the photo editor: import images on top of a photo, move, resize and rotate them, and manage them in a new layer panel
+- Layer panel with thumbnails, reordering, opacity, visibility, reset and delete actions
+
+## [1.15.4] - 2026-12-10
+### Added
+- First Harrix Gallery release with the customized gallery, photo editor and video editor
+
 ## [1.14.2] - 2026-11-03
 ### Changed
 - Updated translations

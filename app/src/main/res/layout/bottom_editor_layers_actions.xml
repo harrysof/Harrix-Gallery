@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bottom_editor_layers_actions_wrapper"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/bottom_actions_height"
+    android:baselineAligned="false"
+    android:gravity="center"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/bottom_layers_add"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/medium_margin">
+
+        <ImageView
+            android:id="@+id/bottom_layers_add_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_layer_add_vector" />
+
+        <org.fossify.commons.views.MyTextView
+            android:id="@+id/bottom_layers_add_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/small_margin"
+            android:maxLines="1"
+            android:text="@string/add_layer_image"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/medium_text_size" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bottom_layers_panel"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/medium_margin">
+
+        <ImageView
+            android:id="@+id/bottom_layers_panel_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_layers_vector" />
+
+        <org.fossify.commons.views.MyTextView
+            android:id="@+id/bottom_layers_panel_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/small_margin"
+            android:maxLines="1"
+            android:text="@string/layers"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/medium_text_size" />
+    </LinearLayout>
+
+</LinearLayout>
