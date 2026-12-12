@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.provider.MediaStore
+import android.util.Log
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.graphics.scale
@@ -110,6 +112,7 @@ class EditActivity : BaseCropActivity() {
         private const val CROP_ROTATE_ASPECT_RATIO = 1
 
         private const val LAYERS_PREVIEW_MAX_SIZE = 2048
+        private const val LAYERS_TAG = "HarrixLayers"
 
         private enum class LayersBaseSource {
             FILTER, CROP, DRAW
@@ -137,7 +140,7 @@ class EditActivity : BaseCropActivity() {
     private var layersBaseRequestId = 0
     private val binding by viewBinding(ActivityEditBinding::inflate)
 
-    private val pickLayerImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    private val pickLayerImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             addLayerFromUri(uri)
         }
@@ -724,7 +727,7 @@ class EditActivity : BaseCropActivity() {
         actions.bottomLayersPanel.contentDescription = getString(R.string.layers)
 
         actions.bottomLayersAdd.setOnClickListener {
-            pickLayerImage.launch("image/*")
+            launchLayerPicker()
         }
         actions.bottomLayersPanel.setOnClickListener {
             showLayersPanel()
@@ -800,13 +803,15 @@ class EditActivity : BaseCropActivity() {
 
     private fun buildLayersFilterBase(filter: Filter?): Bitmap? {
         return try {
-            val source = filterInitialBitmap ?: getOriginalBitmap()
+            val source = filterInitialBitmap ?: loadBoundedPreviewBitmap() ?: return null
             val bitmap = Bitmap.createBitmap(scaleDownForPreview(source))
             filter?.processFilter(bitmap) ?: bitmap
         } catch (e: OutOfMemoryError) {
+            Log.e(LAYERS_TAG, "Out of memory building the filter layer base", e)
             toast(org.fossify.commons.R.string.out_of_memory_error)
             null
         } catch (e: Exception) {
+            Log.e(LAYERS_TAG, "Failed to build the filter layer base", e)
             showErrorToast(e)
             null
         }
@@ -815,12 +820,41 @@ class EditActivity : BaseCropActivity() {
     private fun buildLayersCropBase(): Bitmap? {
         return try {
             val cropped = binding.cropImageView.getCroppedImage()
-            scaleDownForPreview(cropped ?: getOriginalBitmap())
+            val source = cropped ?: loadBoundedPreviewBitmap()
+            if (source == null) {
+                Log.e(LAYERS_TAG, "No bitmap available for the crop layer base")
+                null
+            } else {
+                scaleDownForPreview(source)
+            }
         } catch (e: OutOfMemoryError) {
+            Log.e(LAYERS_TAG, "Out of memory building the crop layer base", e)
             toast(org.fossify.commons.R.string.out_of_memory_error)
             null
         } catch (e: Exception) {
-            showErrorToast(e)
+            Log.e(LAYERS_TAG, "Failed to build the crop layer base, falling back to the original image", e)
+            loadBoundedPreviewBitmap()?.let { scaleDownForPreview(it) }
+        }
+    }
+
+    private fun loadBoundedPreviewBitmap(): Bitmap? {
+        return try {
+            val bitmap = Glide.with(applicationContext)
+                .asBitmap()
+                .load(uri)
+                .apply(
+                    RequestOptions()
+                        .format(DecodeFormat.PREFER_ARGB_8888)
+                        .disallowHardwareConfig()
+                )
+                .submit(LAYERS_PREVIEW_MAX_SIZE, LAYERS_PREVIEW_MAX_SIZE)
+                .get()
+            scaleDownForPreview(bitmap)
+        } catch (e: OutOfMemoryError) {
+            Log.e(LAYERS_TAG, "Out of memory loading the preview base", e)
+            null
+        } catch (e: Exception) {
+            Log.e(LAYERS_TAG, "Failed to load the preview base", e)
             null
         }
     }
@@ -852,10 +886,21 @@ class EditActivity : BaseCropActivity() {
         layersDialog = EditorLayersDialog(
             activity = this,
             layersView = binding.editorLayersView,
-            onAddLayer = { pickLayerImage.launch("image/*") },
+            onAddLayer = { launchLayerPicker() },
             onDismiss = { layersDialog = null }
         )
         layersDialog?.show()
+    }
+
+    private fun launchLayerPicker() {
+        try {
+            pickLayerImage.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        } catch (e: Exception) {
+            Log.e(LAYERS_TAG, "Failed to launch the layer picker", e)
+            showErrorToast(e)
+        }
     }
 
     private fun updateLayersBottomBar() {
@@ -868,25 +913,30 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun addLayerFromUri(uri: Uri) {
+        Log.d(LAYERS_TAG, "Importing a layer from $uri")
         ensureBackgroundThread {
             try {
                 val loaded = LayerImageLoader.load(this, uri)
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     if (loaded == null) {
+                        Log.e(LAYERS_TAG, "Layer decoding returned null for $uri")
                         toast(R.string.layer_image_failed)
                         return@runOnUiThread
                     }
 
+                    Log.d(LAYERS_TAG, "Layer decoded: ${loaded.bitmap.width}x${loaded.bitmap.height}, name=${loaded.name}")
                     val name = loaded.name?.takeIf { it.isNotBlank() } ?: getString(R.string.layer_name_default)
                     binding.editorLayersView.addLayer(loaded.bitmap, name)
                     updateLayersBottomBar()
                     layersDialog?.refresh()
                 }
             } catch (e: OutOfMemoryError) {
+                Log.e(LAYERS_TAG, "Out of memory importing layer $uri", e)
                 runOnUiThread { toast(org.fossify.commons.R.string.out_of_memory_error) }
             } catch (e: Exception) {
-                showErrorToast(e)
+                Log.e(LAYERS_TAG, "Failed to import layer $uri", e)
+                runOnUiThread { showErrorToast(e) }
             }
         }
     }

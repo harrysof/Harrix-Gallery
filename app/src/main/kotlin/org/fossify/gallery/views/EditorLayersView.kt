@@ -254,10 +254,11 @@ class EditorLayersView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val base = baseBitmap ?: return
         updateImageRect()
 
-        canvas.drawBitmap(base, null, imageRect, basePaint)
+        baseBitmap?.let { base ->
+            canvas.drawBitmap(base, null, imageRect, basePaint)
+        }
 
         val snapshot = synchronized(layerLock) { layers.toList() }
         canvas.save()
@@ -297,7 +298,6 @@ class EditorLayersView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (baseBitmap == null) return false
         updateImageRect()
 
         when (event.actionMasked) {
@@ -520,15 +520,21 @@ class EditorLayersView @JvmOverloads constructor(
     }
 
     private fun updateImageRect() {
-        val base = baseBitmap
-        if (base == null) {
-            imageRect.setEmpty()
-            return
-        }
         val availableWidth = width - paddingLeft - paddingRight
         val availableHeight = height - paddingTop - paddingBottom
         if (availableWidth <= 0 || availableHeight <= 0) {
             imageRect.setEmpty()
+            return
+        }
+
+        val base = baseBitmap
+        if (base == null) {
+            imageRect.set(
+                paddingLeft.toFloat(),
+                paddingTop.toFloat(),
+                (paddingLeft + availableWidth).toFloat(),
+                (paddingTop + availableHeight).toFloat()
+            )
             return
         }
 

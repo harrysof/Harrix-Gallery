@@ -1,0 +1,3 @@
+Fixed:
+- Importing an image as a layer now works reliably with photo/cloud pickers and modern image formats
+- Layers remain visible even if the canvas preview failed to initialize

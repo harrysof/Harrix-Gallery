@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-12
+### Fixed
+- Fixed importing an image as a layer failing for picker/cloud content URIs and for formats that BitmapFactory cannot decode
+- Layers now stay visible even if the canvas preview image could not be initialized
+- Added layer import diagnostics to the `HarrixLayers` log tag
+
 ## [1.16.0] - 2026-12-10
 ### Added
 - Image layers in the photo editor: import images on top of a photo, move, resize and rotate them, and manage them in a new layer panel
