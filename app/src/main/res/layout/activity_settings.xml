@@ -774,6 +774,52 @@
 
             </RelativeLayout>
 
+            <RelativeLayout
+                android:id="@+id/settings_extended_details_size_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_extended_details_size_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/extended_details_window_size" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_extended_details_size"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_extended_details_size_label"
+                    tools:text="100%" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/settings_extended_details_opacity_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_extended_details_opacity_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/extended_details_background_opacity" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_extended_details_opacity"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_extended_details_opacity_label"
+                    tools:text="80%" />
+
+            </RelativeLayout>
+
             <include
                 android:id="@+id/settings_extended_details_divider"
                 layout="@layout/divider" />

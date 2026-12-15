@@ -48,7 +48,7 @@ class EditorLayersAdapter(
             val textColor = context.getProperTextColor()
             val primaryColor = context.getProperPrimaryColor()
 
-            binding.editorLayerThumbnail.setImageBitmap(layer.bitmap)
+            binding.editorLayerThumbnail.setImageBitmap(layer.editedBitmap())
             binding.editorLayerThumbnail.alpha = if (layer.visible) 1f else 0.45f
             binding.editorLayerName.text = layer.name
             binding.editorLayerName.setTextColor(if (isSelected) primaryColor else textColor)

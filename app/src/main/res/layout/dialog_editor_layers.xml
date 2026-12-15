@@ -87,6 +87,102 @@
     </FrameLayout>
 
     <LinearLayout
+        android:id="@+id/layers_modification_tools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/small_margin"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/layers_crop"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/list_touch_target_min"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/small_margin"
+            android:paddingEnd="@dimen/small_margin">
+
+            <ImageView
+                android:id="@+id/layers_crop_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_layer_crop_vector" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/layers_crop_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/small_margin"
+                android:text="@string/crop"
+                android:textSize="@dimen/medium_text_size" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layers_erase"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/list_touch_target_min"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/small_margin"
+            android:paddingEnd="@dimen/small_margin">
+
+            <ImageView
+                android:id="@+id/layers_erase_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_layer_erase_vector" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/layers_erase_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/small_margin"
+                android:text="@string/layer_erase"
+                android:textSize="@dimen/medium_text_size" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layers_restore"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/list_touch_target_min"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/small_margin"
+            android:paddingEnd="@dimen/small_margin">
+
+            <ImageView
+                android:id="@+id/layers_restore_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_layer_restore_vector" />
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/layers_restore_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/small_margin"
+                android:text="@string/layer_restore"
+                android:textSize="@dimen/medium_text_size" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/layers_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

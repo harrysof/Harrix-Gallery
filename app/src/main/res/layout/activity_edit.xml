@@ -38,7 +38,8 @@
                                            bottom_editor_filter_actions,
                                            bottom_editor_crop_rotate_actions,
                                            bottom_editor_draw_actions,
-                                           bottom_editor_layers_actions" />
+                                           bottom_editor_layers_actions,
+                                           bottom_editor_layer_tools" />
 
         <ImageView
             android:id="@+id/default_image_view"
@@ -153,6 +154,14 @@
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@id/bottom_editor_primary_actions"
             tools:visibility="visible" />
+
+        <include
+            android:id="@+id/bottom_editor_layer_tools"
+            layout="@layout/bottom_editor_layer_tools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/bottom_editor_primary_actions" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

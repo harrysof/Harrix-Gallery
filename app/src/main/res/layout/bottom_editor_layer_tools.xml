@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bottom_editor_layer_tools_wrapper"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/bottom_actions_height"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/bottom_layer_mask_tools"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/bottom_layer_tool_erase"
+            android:layout_width="@dimen/bottom_editor_color_picker_size"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/layer_erase"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_layer_erase_vector" />
+
+        <org.fossify.commons.views.MySeekBar
+            android:id="@+id/bottom_layer_brush_size"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/small_margin"
+            android:layout_marginEnd="@dimen/small_margin"
+            android:layout_weight="1"
+            android:contentDescription="@string/layer_brush_size"
+            android:max="100"
+            android:progress="35" />
+
+        <ImageView
+            android:id="@+id/bottom_layer_tool_restore"
+            android:layout_width="@dimen/bottom_editor_color_picker_size"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/layer_restore"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_layer_restore_vector" />
+
+        <ImageView
+            android:id="@+id/bottom_layer_tool_done"
+            android:layout_width="@dimen/bottom_editor_color_picker_size"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/small_margin"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/layer_tool_done"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_check_vector" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bottom_layer_crop_tools"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/bottom_layer_crop_cancel"
+            android:layout_width="@dimen/bottom_editor_color_picker_size"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/small_margin"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/layer_tool_cancel"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_cross_vector" />
+
+        <org.fossify.commons.views.MyTextView
+            android:id="@+id/bottom_layer_crop_hint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/layer_crop_hint"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/medium_text_size" />
+
+        <ImageView
+            android:id="@+id/bottom_layer_crop_apply"
+            android:layout_width="@dimen/bottom_editor_color_picker_size"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/small_margin"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/layer_tool_apply"
+            android:padding="@dimen/medium_margin"
+            android:src="@drawable/ic_check_vector" />
+    </LinearLayout>
+
+</LinearLayout>

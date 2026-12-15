@@ -135,6 +135,16 @@
         android:title="@string/resize"
         app:showAsAction="never" />
     <item
+        android:id="@+id/menu_convert"
+        android:showAsAction="never"
+        android:title="@string/convert"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_compress"
+        android:showAsAction="never"
+        android:title="@string/compress"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/menu_show_on_map"
         android:showAsAction="never"
         android:title="@string/show_on_map"

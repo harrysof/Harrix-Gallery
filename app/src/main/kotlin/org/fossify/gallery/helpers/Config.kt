@@ -385,6 +385,14 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(EXTENDED_DETAILS, EXT_RESOLUTION or EXT_LAST_MODIFIED or EXT_EXIF_PROPERTIES)
         set(extendedDetails) = prefs.edit().putInt(EXTENDED_DETAILS, extendedDetails).apply()
 
+    var extendedDetailsWindowSize: Int
+        get() = prefs.getInt(EXTENDED_DETAILS_WINDOW_SIZE, 100)
+        set(extendedDetailsWindowSize) = prefs.edit().putInt(EXTENDED_DETAILS_WINDOW_SIZE, extendedDetailsWindowSize).apply()
+
+    var extendedDetailsBackgroundOpacity: Int
+        get() = prefs.getInt(EXTENDED_DETAILS_BACKGROUND_OPACITY, 80)
+        set(extendedDetailsBackgroundOpacity) = prefs.edit().putInt(EXTENDED_DETAILS_BACKGROUND_OPACITY, extendedDetailsBackgroundOpacity).apply()
+
     var wasNewAppShown: Boolean
         get() = prefs.getBoolean(WAS_NEW_APP_SHOWN, false)
         set(wasNewAppShown) = prefs.edit().putBoolean(WAS_NEW_APP_SHOWN, wasNewAppShown).apply()

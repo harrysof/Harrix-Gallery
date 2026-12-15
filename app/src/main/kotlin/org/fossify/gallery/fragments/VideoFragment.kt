@@ -71,6 +71,7 @@ import org.fossify.gallery.R
 import org.fossify.gallery.activities.BaseViewerActivity
 import org.fossify.gallery.activities.VideoActivity
 import org.fossify.gallery.databinding.PagerVideoItemBinding
+import org.fossify.gallery.extensions.applyExtendedDetailsAppearance
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.getActionBarHeight
 import org.fossify.gallery.extensions.getBottomActionsHeight
@@ -126,6 +127,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     private var mStoredHideExtendedDetails = false
     private var mStoredBottomActions = true
     private var mStoredExtendedDetails = 0
+    private var mExtendedDetailsRequestId = 0
     private var mStoredRememberLastVideoPosition = false
     private var mOriginalPlaybackSpeed = 1f
     private var mIsLongPressActive = false
@@ -615,13 +617,29 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
 
     private fun checkExtendedDetails() {
         if (mConfig.showExtendedDetails) {
+            val requestId = ++mExtendedDetailsRequestId
             binding.videoDetails.apply {
-                text = getMediumExtendedDetails(mMedium)
-                beVisibleIf(text.isNotEmpty())
+                applyExtendedDetailsAppearance(
+                    mConfig.extendedDetailsWindowSize,
+                    mConfig.extendedDetailsBackgroundOpacity
+                )
                 alpha = if (!mConfig.hideExtendedDetails || !mIsFullscreen) 1f else 0f
                 (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(this)
             }
+            ensureBackgroundThread {
+                val details = getMediumExtendedDetails(mMedium)
+                activity?.runOnUiThread {
+                    if (requestId != mExtendedDetailsRequestId) {
+                        return@runOnUiThread
+                    }
+                    binding.videoDetails.apply {
+                        text = details
+                        beVisibleIf(details.isNotEmpty())
+                    }
+                }
+            }
         } else {
+            ++mExtendedDetailsRequestId
             binding.videoDetails.beGone()
         }
     }

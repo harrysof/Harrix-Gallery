@@ -736,6 +736,43 @@ class EditActivity : BaseCropActivity() {
             it.showContentDescriptionOnLongClick()
         }
 
+        val tools = binding.bottomEditorLayerTools
+        tools.bottomLayerToolErase.contentDescription = getString(R.string.layer_erase)
+        tools.bottomLayerToolRestore.contentDescription = getString(R.string.layer_restore)
+        tools.bottomLayerToolDone.contentDescription = getString(R.string.layer_tool_done)
+        tools.bottomLayerCropCancel.contentDescription = getString(R.string.layer_tool_cancel)
+        tools.bottomLayerCropApply.contentDescription = getString(R.string.layer_tool_apply)
+        tools.bottomLayerBrushSize.contentDescription = getString(R.string.layer_brush_size)
+
+        tools.bottomLayerToolErase.setOnClickListener {
+            binding.editorLayersView.switchMaskTool(restore = false)
+        }
+        tools.bottomLayerToolRestore.setOnClickListener {
+            binding.editorLayersView.switchMaskTool(restore = true)
+        }
+        tools.bottomLayerToolDone.setOnClickListener {
+            binding.editorLayersView.cancelTool()
+        }
+        tools.bottomLayerCropCancel.setOnClickListener {
+            binding.editorLayersView.cancelTool()
+        }
+        tools.bottomLayerCropApply.setOnClickListener {
+            binding.editorLayersView.applyCrop()
+        }
+        tools.bottomLayerBrushSize.onSeekBarChangeListener { progress ->
+            binding.editorLayersView.setBrushSizeProgress(progress)
+        }
+        binding.editorLayersView.setBrushSizeProgress(tools.bottomLayerBrushSize.progress)
+        arrayOf(
+            tools.bottomLayerToolErase,
+            tools.bottomLayerToolRestore,
+            tools.bottomLayerToolDone,
+            tools.bottomLayerCropCancel,
+            tools.bottomLayerCropApply
+        ).forEach {
+            it.showContentDescriptionOnLongClick()
+        }
+
         binding.editorLayersView.onSelectionChanged = {
             layersDialog?.refresh()
         }
@@ -743,7 +780,35 @@ class EditActivity : BaseCropActivity() {
             updateLayersBottomBar()
             layersDialog?.refresh()
         }
+        binding.editorLayersView.onToolChanged = { tool ->
+            updateLayerToolModeUi(tool)
+        }
         updateLayersBottomBar()
+        updateLayerToolModeUi(binding.editorLayersView.activeTool)
+    }
+
+    private fun updateLayerToolModeUi(tool: Int) {
+        val layersActive = currPrimaryAction == PRIMARY_ACTION_LAYERS
+        val isToolActive = tool != EditorLayersView.TOOL_NONE
+        binding.bottomEditorLayersActions.root.beVisibleIf(layersActive && !isToolActive)
+        binding.bottomEditorLayerTools.root.beVisibleIf(layersActive && isToolActive)
+
+        val tools = binding.bottomEditorLayerTools
+        val isMaskTool = tool == EditorLayersView.TOOL_ERASE || tool == EditorLayersView.TOOL_RESTORE
+        tools.bottomLayerMaskTools.beVisibleIf(layersActive && isMaskTool)
+        tools.bottomLayerCropTools.beVisibleIf(layersActive && tool == EditorLayersView.TOOL_CROP)
+
+        val primaryColor = getProperPrimaryColor()
+        tools.bottomLayerToolErase.applyColorFilter(
+            if (tool == EditorLayersView.TOOL_ERASE) primaryColor else Color.WHITE
+        )
+        tools.bottomLayerToolRestore.applyColorFilter(
+            if (tool == EditorLayersView.TOOL_RESTORE) primaryColor else Color.WHITE
+        )
+        tools.bottomLayerToolDone.applyColorFilter(Color.WHITE)
+        tools.bottomLayerCropCancel.applyColorFilter(Color.WHITE)
+        tools.bottomLayerCropApply.applyColorFilter(primaryColor)
+        tools.bottomLayerCropHint.setTextColor(Color.WHITE)
     }
 
     private fun showLayersMode() {
@@ -887,6 +952,22 @@ class EditActivity : BaseCropActivity() {
             activity = this,
             layersView = binding.editorLayersView,
             onAddLayer = { launchLayerPicker() },
+            onCropLayer = {
+                layersDialog?.dismiss()
+                binding.editorLayersView.startCropTool()
+            },
+            onEraseLayer = {
+                layersDialog?.dismiss()
+                if (binding.editorLayersView.startEraseTool(restore = false)) {
+                    toast(R.string.layer_erase_hint)
+                }
+            },
+            onRestoreLayer = {
+                layersDialog?.dismiss()
+                if (binding.editorLayersView.startEraseTool(restore = true)) {
+                    toast(R.string.layer_restore_hint)
+                }
+            },
             onDismiss = { layersDialog = null }
         )
         layersDialog?.show()
@@ -1007,6 +1088,9 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun updatePrimaryActionButtons() {
+        if (currPrimaryAction != PRIMARY_ACTION_LAYERS) {
+            binding.editorLayersView.cancelTool()
+        }
         val wasLayersVisible = binding.editorLayersView.isVisible()
         if (currPrimaryAction != PRIMARY_ACTION_LAYERS && currPrimaryAction != PRIMARY_ACTION_NONE) {
             binding.editorLayersView.beGone()
@@ -1043,8 +1127,12 @@ class EditActivity : BaseCropActivity() {
         binding.bottomEditorFilterActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_FILTER)
         binding.bottomEditorCropRotateActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE)
         binding.bottomEditorDrawActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_DRAW)
-        binding.bottomEditorLayersActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_LAYERS)
+        binding.bottomEditorLayersActions.root.beVisibleIf(
+            currPrimaryAction == PRIMARY_ACTION_LAYERS &&
+                    binding.editorLayersView.activeTool == EditorLayersView.TOOL_NONE
+        )
         updateLayersBottomBar()
+        updateLayerToolModeUi(binding.editorLayersView.activeTool)
 
         if (currPrimaryAction == PRIMARY_ACTION_FILTER && binding.bottomEditorFilterActions.bottomActionsFilterList.adapter == null) {
             ensureBackgroundThread {

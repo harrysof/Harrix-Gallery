@@ -81,6 +81,7 @@ import org.fossify.gallery.activities.PhotoVideoActivity
 import org.fossify.gallery.activities.ViewPagerActivity
 import org.fossify.gallery.adapters.PortraitPhotosAdapter
 import org.fossify.gallery.databinding.PagerPhotoItemBinding
+import org.fossify.gallery.extensions.applyExtendedDetailsAppearance
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.getBottomActionsHeight
 import org.fossify.gallery.extensions.sendFakeClick
@@ -136,6 +137,8 @@ class PhotoFragment : ViewPagerFragment() {
     private var mStoredAllowDeepZoomableImages = false
     private var mStoredShowHighestQuality = false
     private var mStoredExtendedDetails = 0
+    private var mStoredExtendedDetailsWindowSize = 100
+    private var mStoredExtendedDetailsOpacity = 80
 
     private lateinit var mView: ViewGroup
     private lateinit var binding: PagerPhotoItemBinding
@@ -270,7 +273,13 @@ class PhotoFragment : ViewPagerFragment() {
     override fun onResume() {
         super.onResume()
         val config = requireContext().config
-        if (mWasInit && (config.showExtendedDetails != mStoredShowExtendedDetails || config.extendedDetails != mStoredExtendedDetails)) {
+        if (mWasInit && (
+                    config.showExtendedDetails != mStoredShowExtendedDetails ||
+                            config.extendedDetails != mStoredExtendedDetails ||
+                            config.extendedDetailsWindowSize != mStoredExtendedDetailsWindowSize ||
+                            config.extendedDetailsBackgroundOpacity != mStoredExtendedDetailsOpacity
+                    )
+        ) {
             initExtendedDetails()
         }
 
@@ -370,6 +379,8 @@ class PhotoFragment : ViewPagerFragment() {
             mStoredAllowDeepZoomableImages = allowZoomingImages
             mStoredShowHighestQuality = showHighestQuality
             mStoredExtendedDetails = extendedDetails
+            mStoredExtendedDetailsWindowSize = extendedDetailsWindowSize
+            mStoredExtendedDetailsOpacity = extendedDetailsBackgroundOpacity
         }
     }
 
@@ -919,7 +930,12 @@ class PhotoFragment : ViewPagerFragment() {
     }
 
     private fun initExtendedDetails() {
-        if (requireContext().config.showExtendedDetails) {
+        val config = requireContext().config
+        if (config.showExtendedDetails) {
+            binding.photoDetails.applyExtendedDetailsAppearance(
+                config.extendedDetailsWindowSize,
+                config.extendedDetailsBackgroundOpacity
+            )
             ensureBackgroundThread {
                 val details = getMediumExtendedDetails(mMedium)
                 activity?.runOnUiThread {

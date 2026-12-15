@@ -1,6 +1,8 @@
 package org.fossify.gallery.fragments
 
-import android.graphics.Point
+import android.content.Context
+import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.Files
 import android.provider.MediaStore.Images
@@ -12,6 +14,10 @@ import org.fossify.gallery.extensions.config
 import org.fossify.gallery.helpers.*
 import org.fossify.gallery.models.Medium
 import java.io.File
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+import kotlin.math.roundToInt
 import com.awxkee.jxlcoder.JxlCoder
 
 abstract class ViewPagerFragment : Fragment() {
@@ -41,6 +47,13 @@ abstract class ViewPagerFragment : Fragment() {
         fun isFullScreen(): Boolean
     }
 
+    private data class VideoDetailsInfo(
+        val width: Int,
+        val height: Int,
+        val bitrateBps: Int,
+        val frameRate: Float,
+    )
+
     fun getMediumExtendedDetails(medium: Medium): String {
         val context = context ?: return ""
         val file = File(medium.path)
@@ -48,51 +61,140 @@ abstract class ViewPagerFragment : Fragment() {
             return ""
         }
 
-        val path = "${file.parent.trimEnd('/')}/"
-        val exif = try {
-            ExifInterface(medium.path)
-        } catch (e: Exception) {
-            return ""
-        }
-
-        val details = StringBuilder()
+        val path = "${file.parent.orEmpty().trimEnd('/')}/"
         val detailsFlag = context.config.extendedDetails
-        if (detailsFlag and EXT_NAME != 0) {
-            medium.name.let { if (it.isNotEmpty()) details.appendLine(it) }
+        val lines = arrayListOf<String>()
+
+        if (detailsFlag and EXT_NAME != 0 && medium.name.isNotEmpty()) {
+            lines.add(medium.name)
         }
 
-        if (detailsFlag and EXT_PATH != 0) {
-            path.let { if (it.isNotEmpty()) details.appendLine(it) }
+        val videoInfo = if (medium.isVideo()) readVideoDetailsInfo(context, medium) else null
+        val resolutionText = if (detailsFlag and EXT_RESOLUTION != 0) getResolutionText(medium, file, videoInfo) else null
+        val sizeText = if (detailsFlag and EXT_SIZE != 0) file.length().formatSize() else null
+
+        val technicalDetails = arrayListOf<String>()
+        resolutionText?.takeIf { it.isNotEmpty() }?.let { technicalDetails.add(it) }
+        sizeText?.takeIf { it.isNotEmpty() }?.let { technicalDetails.add(it) }
+        if (videoInfo != null && (resolutionText != null || sizeText != null)) {
+            if (videoInfo.bitrateBps > 0) {
+                technicalDetails.add(formatBitrate(videoInfo.bitrateBps))
+            }
+            if (videoInfo.frameRate > 0f) {
+                technicalDetails.add(formatFrameRate(videoInfo.frameRate))
+            }
+        }
+        if (technicalDetails.isNotEmpty()) {
+            lines.add(technicalDetails.joinToString(" "))
         }
 
-        if (detailsFlag and EXT_SIZE != 0) {
-            file.length().formatSize().let { if (it.isNotEmpty()) details.appendLine(it) }
-        }
-
-        if (detailsFlag and EXT_RESOLUTION != 0) {
-            getResolution(medium, file)?.let { if (it.isNotEmpty()) details.appendLine(it) }
+        if (detailsFlag and EXT_PATH != 0 && path.isNotEmpty()) {
+            lines.add(path)
         }
 
         if (detailsFlag and EXT_LAST_MODIFIED != 0) {
-            getFileLastModified(file).let { if (it.isNotEmpty()) details.appendLine(it) }
+            getFileLastModified(file).takeIf { it.isNotEmpty() }?.let { lines.add(it) }
+        }
+
+        val needsExif = detailsFlag and (EXT_DATE_TAKEN or EXT_CAMERA_MODEL or EXT_EXIF_PROPERTIES) != 0
+        val exif = if (needsExif) {
+            try {
+                ExifInterface(medium.path)
+            } catch (e: Exception) {
+                null
+            }
+        } else {
+            null
         }
 
         if (detailsFlag and EXT_DATE_TAKEN != 0) {
-            exif.getExifDateTaken(context).let { if (it.isNotEmpty()) details.appendLine(it) }
+            exif?.getExifDateTaken(context)?.takeIf { it.isNotEmpty() }?.let { lines.add(it) }
         }
 
         if (detailsFlag and EXT_CAMERA_MODEL != 0) {
-            exif.getExifCameraModel().let { if (it.isNotEmpty()) details.appendLine(it) }
+            exif?.getExifCameraModel()?.takeIf { it.isNotEmpty() }?.let { lines.add(it) }
         }
 
         if (detailsFlag and EXT_EXIF_PROPERTIES != 0) {
-            exif.getExifProperties().let { if (it.isNotEmpty()) details.appendLine(it) }
+            exif?.getExifProperties()?.takeIf { it.isNotEmpty() }?.let { lines.add(it) }
         }
 
         if (detailsFlag and EXT_GPS != 0) {
-            getLatLonAltitude(medium.path).let { if (it.isNotEmpty()) details.appendLine(it) }
+            getLatLonAltitude(medium.path).takeIf { it.isNotEmpty() }?.let { lines.add(it) }
         }
-        return details.toString().trim()
+        return lines.joinToString("\n")
+    }
+
+    private fun readVideoDetailsInfo(context: Context, medium: Medium): VideoDetailsInfo? {
+        if (!medium.path.startsWith("content://")) {
+            readVideoFileInfo(medium.path)?.let { info ->
+                val sourceBitrate = if (info.sourceAverageBitrate > 0) {
+                    info.sourceAverageBitrate
+                } else {
+                    info.videoBitrate + info.audioBitrate
+                }
+                if (info.displayWidth > 0 && info.displayHeight > 0) {
+                    return VideoDetailsInfo(info.displayWidth, info.displayHeight, sourceBitrate, info.frameRate)
+                }
+            }
+        }
+        return readVideoDetailsViaRetriever(context, medium)
+    }
+
+    private fun readVideoDetailsViaRetriever(context: Context, medium: Medium): VideoDetailsInfo? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            if (medium.path.startsWith("content://")) {
+                retriever.setDataSource(context, Uri.parse(medium.path))
+            } else {
+                retriever.setDataSource(medium.path)
+            }
+            val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            if (width <= 0 || height <= 0) {
+                return null
+            }
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            val isRotated = rotation == 90 || rotation == 270
+            val displayWidth = if (isRotated) height else width
+            val displayHeight = if (isRotated) width else height
+            val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val metadataBitrate = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toIntOrNull() ?: 0
+            val fileSize = fileSizeForPath(medium.path).takeIf { it > 0L } ?: medium.size
+            val averageBitrate = if (durationMs > 0L && fileSize > 0L) {
+                ((fileSize * 8.0) / (durationMs / 1000.0)).roundToInt()
+            } else {
+                0
+            }
+            val bitrate = if (averageBitrate > 0) averageBitrate else metadataBitrate
+            val captureFps = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)?.toFloatOrNull()
+            val frameCount = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toLongOrNull() ?: 0L
+            val frameRate = captureFps?.takeIf { it > 0f }
+                ?: if (frameCount > 0L && durationMs > 0L) frameCount * 1000f / durationMs else 0f
+            VideoDetailsInfo(displayWidth, displayHeight, bitrate, frameRate)
+        } catch (e: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    private fun fileSizeForPath(path: String): Long {
+        return try {
+            File(path).length()
+        } catch (e: Exception) {
+            0L
+        }
+    }
+
+    private fun formatBitrate(bitrateBps: Int): String {
+        val kbps = (bitrateBps / 1000f).roundToInt().coerceAtLeast(1)
+        return "${kbps}kbps"
+    }
+
+    private fun formatFrameRate(frameRate: Float): String {
+        val formatter = DecimalFormat("0.##", DecimalFormatSymbols(Locale.US))
+        return "${formatter.format(frameRate)}fps"
     }
 
     fun getPathToLoad(medium: Medium): String {
@@ -104,17 +206,23 @@ abstract class ViewPagerFragment : Fragment() {
         }
     }
 
-    private fun getResolution(medium: Medium, file: File): String? {
-        if (medium.name.endsWith(".jxl",ignoreCase = true)) {
+    private fun getResolutionText(medium: Medium, file: File, videoInfo: VideoDetailsInfo?): String? {
+        if (videoInfo != null) {
+            return "${videoInfo.width} x ${videoInfo.height}"
+        }
+
+        if (medium.name.endsWith(".jxl", ignoreCase = true)) {
             val resolution = try {
                 JxlCoder.getSize(file.readBytes())
             } catch (ignored: OutOfMemoryError) {
                 null
+            } catch (ignored: Exception) {
+                null
             }
-            return resolution?.let { Point(it.width,it.height).formatAsResolution() }
-        } else {
-            return context?.getResolution(file.absolutePath)?.formatAsResolution()
+            return resolution?.let { "${it.width} x ${it.height}" }
         }
+
+        return context?.getResolution(file.absolutePath)?.let { "${it.x} x ${it.y}" }
     }
 
     private fun getFileLastModified(file: File): String {

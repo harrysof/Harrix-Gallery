@@ -3,9 +3,16 @@ package org.fossify.gallery.activities
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Bundle
 import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.fossify.commons.dialogs.*
@@ -29,20 +36,31 @@ class SettingsActivity : SimpleActivity() {
         private const val PICK_IMPORT_SOURCE_INTENT = 1
         private const val SELECT_EXPORT_FAVORITES_FILE_INTENT = 2
         private const val SELECT_IMPORT_FAVORITES_FILE_INTENT = 3
+        private const val EXTRA_EXPANDED_SECTIONS = "expanded_sections"
     }
 
+    private data class AccordionSection(val header: TextView, val content: LinearLayout)
+
     private var mRecycleBinContentSize = 0L
+    private val accordionSections = arrayListOf<AccordionSection>()
+    private val expandedSectionIds = hashSetOf<Int>()
     private val binding by viewBinding(ActivitySettingsBinding::inflate)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        setupSettingsAccordions(savedInstanceState)
 
         setupEdgeToEdge(
             padTopSystem = listOf(binding.settingsAppbar),
             padBottomSystem = listOf(binding.settingsNestedScrollview)
         )
         setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putIntegerArrayList(EXTRA_EXPANDED_SECTIONS, ArrayList(expandedSectionIds))
     }
 
     override fun onResume() {
@@ -99,6 +117,8 @@ class SettingsActivity : SimpleActivity() {
         setupShowExtendedDetails()
         setupHideExtendedDetails()
         setupManageExtendedDetails()
+        setupExtendedDetailsSize()
+        setupExtendedDetailsOpacity()
         setupSkipDeleteConfirmation()
         setupManageBottomActions()
         setupUseRecycleBin()
@@ -129,6 +149,118 @@ class SettingsActivity : SimpleActivity() {
         ).forEach {
             it.setTextColor(getProperPrimaryColor())
         }
+        updateAccordionHeaders()
+    }
+
+    private fun getSettingsSectionHeaders(): List<TextView> = listOf(
+        binding.settingsColorCustomizationSectionLabel,
+        binding.settingsGeneralSettingsLabel,
+        binding.settingsVideosLabel,
+        binding.settingsThumbnailsLabel,
+        binding.settingsScrollingLabel,
+        binding.settingsFullscreenMediaLabel,
+        binding.settingsDeepZoomableImagesLabel,
+        binding.settingsExtendedDetailsLabel,
+        binding.settingsSecurityLabel,
+        binding.settingsFileOperationsLabel,
+        binding.settingsBottomActionsLabel,
+        binding.settingsRecycleBinLabel,
+        binding.settingsMigratingLabel
+    )
+
+    private fun setupSettingsAccordions(savedInstanceState: Bundle?) {
+        savedInstanceState?.getIntegerArrayList(EXTRA_EXPANDED_SECTIONS)?.let { expandedSectionIds.addAll(it) }
+        val headers = getSettingsSectionHeaders()
+        val holder = binding.settingsHolder
+        headers.forEach { header ->
+            header.isClickable = true
+            header.isFocusable = true
+            val outValue = TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
+                header.setBackgroundResource(outValue.resourceId)
+            }
+            header.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            header.setPaddingRelative(
+                header.paddingStart,
+                header.paddingTop,
+                resources.getDimensionPixelSize(org.fossify.commons.R.dimen.activity_margin),
+                header.paddingBottom
+            )
+            header.compoundDrawablePadding = resources.getDimensionPixelSize(org.fossify.commons.R.dimen.small_margin)
+        }
+
+        headers.forEachIndexed { index, header ->
+            val headerIndex = holder.indexOfChild(header)
+            val nextHeader = headers.getOrNull(index + 1)
+            val nextHeaderIndex = if (nextHeader != null) holder.indexOfChild(nextHeader) else holder.childCount
+            val viewsToMove = arrayListOf<View>()
+            for (childIndex in (headerIndex + 1) until nextHeaderIndex) {
+                val child = holder.getChildAt(childIndex)
+                if (!isDividerView(child)) {
+                    viewsToMove.add(child)
+                }
+            }
+
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            viewsToMove.forEach { child ->
+                val layoutParams = child.layoutParams
+                holder.removeView(child)
+                container.addView(child, layoutParams)
+            }
+            holder.addView(container, headerIndex + 1)
+
+            val expanded = expandedSectionIds.contains(header.id)
+            container.visibility = if (expanded) View.VISIBLE else View.GONE
+            header.setOnClickListener {
+                toggleAccordionSection(header, container)
+            }
+            accordionSections.add(AccordionSection(header, container))
+        }
+        updateAccordionHeaders()
+    }
+
+    private fun isDividerView(view: View): Boolean {
+        val id = view.id
+        if (id == View.NO_ID) return false
+        return try {
+            resources.getResourceEntryName(id).endsWith("_divider")
+        } catch (e: Resources.NotFoundException) {
+            false
+        }
+    }
+
+    private fun toggleAccordionSection(header: TextView, content: LinearLayout) {
+        val expand = content.visibility != View.VISIBLE
+        content.visibility = if (expand) View.VISIBLE else View.GONE
+        if (expand) {
+            expandedSectionIds.add(header.id)
+        } else {
+            expandedSectionIds.remove(header.id)
+        }
+        updateAccordionHeader(header, expand)
+    }
+
+    private fun updateAccordionHeaders() {
+        accordionSections.forEach { section ->
+            updateAccordionHeader(section.header, section.content.visibility == View.VISIBLE)
+        }
+    }
+
+    private fun updateAccordionHeader(header: TextView, expanded: Boolean) {
+        val drawableId = if (expanded) {
+            org.fossify.commons.R.drawable.ic_chevron_up_vector
+        } else {
+            org.fossify.commons.R.drawable.ic_chevron_down_vector
+        }
+        val drawable = ContextCompat.getDrawable(this, drawableId)?.mutate()
+        drawable?.setTint(getProperPrimaryColor())
+        header.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, drawable, null)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
@@ -656,9 +788,47 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
+    private fun setupExtendedDetailsSize() {
+        binding.settingsExtendedDetailsSize.text = getString(R.string.percent_value, config.extendedDetailsWindowSize)
+        binding.settingsExtendedDetailsSizeHolder.setOnClickListener {
+            SliderValueDialog(
+                activity = this,
+                title = getString(R.string.extended_details_window_size),
+                initialValue = config.extendedDetailsWindowSize,
+                minValue = 50,
+                maxValue = 150,
+                hint = getString(R.string.extended_details_window_size_hint),
+                formatValue = { getString(R.string.percent_value, it) }
+            ) { value ->
+                config.extendedDetailsWindowSize = value
+                binding.settingsExtendedDetailsSize.text = getString(R.string.percent_value, value)
+            }
+        }
+    }
+
+    private fun setupExtendedDetailsOpacity() {
+        binding.settingsExtendedDetailsOpacity.text = getString(R.string.percent_value, config.extendedDetailsBackgroundOpacity)
+        binding.settingsExtendedDetailsOpacityHolder.setOnClickListener {
+            SliderValueDialog(
+                activity = this,
+                title = getString(R.string.extended_details_background_opacity),
+                initialValue = config.extendedDetailsBackgroundOpacity,
+                minValue = 0,
+                maxValue = 100,
+                hint = getString(R.string.extended_details_background_opacity_hint),
+                formatValue = { getString(R.string.percent_value, it) }
+            ) { value ->
+                config.extendedDetailsBackgroundOpacity = value
+                binding.settingsExtendedDetailsOpacity.text = getString(R.string.percent_value, value)
+            }
+        }
+    }
+
     private fun updateExtendedDetailsButtons() {
         binding.settingsManageExtendedDetailsHolder.beVisibleIf(config.showExtendedDetails)
         binding.settingsHideExtendedDetailsHolder.beVisibleIf(config.showExtendedDetails)
+        binding.settingsExtendedDetailsSizeHolder.beVisibleIf(config.showExtendedDetails)
+        binding.settingsExtendedDetailsOpacityHolder.beVisibleIf(config.showExtendedDetails)
     }
 
     private fun setupSkipDeleteConfirmation() {
@@ -959,6 +1129,8 @@ class SettingsActivity : SimpleActivity() {
                 put(SHOW_EXTENDED_DETAILS, config.showExtendedDetails)
                 put(HIDE_EXTENDED_DETAILS, config.hideExtendedDetails)
                 put(EXTENDED_DETAILS, config.extendedDetails)
+                put(EXTENDED_DETAILS_WINDOW_SIZE, config.extendedDetailsWindowSize)
+                put(EXTENDED_DETAILS_BACKGROUND_OPACITY, config.extendedDetailsBackgroundOpacity)
                 put(DELETE_EMPTY_FOLDERS, config.deleteEmptyFolders)
                 put(KEEP_LAST_MODIFIED, config.keepLastModified)
                 put(SKIP_DELETE_CONFIRMATION, config.skipDeleteConfirmation)
@@ -1105,6 +1277,8 @@ class SettingsActivity : SimpleActivity() {
                 SHOW_EXTENDED_DETAILS -> config.showExtendedDetails = value.toBoolean()
                 HIDE_EXTENDED_DETAILS -> config.hideExtendedDetails = value.toBoolean()
                 EXTENDED_DETAILS -> config.extendedDetails = value.toInt()
+                EXTENDED_DETAILS_WINDOW_SIZE -> config.extendedDetailsWindowSize = value.toInt().coerceIn(50, 150)
+                EXTENDED_DETAILS_BACKGROUND_OPACITY -> config.extendedDetailsBackgroundOpacity = value.toInt().coerceIn(0, 100)
                 DELETE_EMPTY_FOLDERS -> config.deleteEmptyFolders = value.toBoolean()
                 KEEP_LAST_MODIFIED -> config.keepLastModified = value.toBoolean()
                 SKIP_DELETE_CONFIRMATION -> config.skipDeleteConfirmation = value.toBoolean()

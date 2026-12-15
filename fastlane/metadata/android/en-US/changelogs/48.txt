@@ -1,0 +1,8 @@
+Added:
+- Per-layer crop, erase and restore tools in the photo editor
+- Compress and Convert actions while viewing a single image
+- Extended details window size and background opacity settings
+
+Changed:
+- Settings sections are now collapsible accordions
+- Extended details show resolution, size, bitrate and FPS on one row without megapixels

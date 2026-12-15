@@ -24,6 +24,9 @@ class EditorLayersDialog(
     private val activity: Activity,
     private val layersView: EditorLayersView,
     private val onAddLayer: () -> Unit,
+    private val onCropLayer: () -> Unit,
+    private val onEraseLayer: () -> Unit,
+    private val onRestoreLayer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     private val binding = DialogEditorLayersBinding.inflate(activity.layoutInflater)
@@ -69,10 +72,26 @@ class EditorLayersDialog(
         binding.layersOpacityValue.setTextColor(textColor)
         binding.layersOpacity.setColors(textColor, primaryColor, activity.getProperBackgroundColor())
 
+        binding.layersCropIcon.applyColorFilter(textColor)
+        binding.layersCropLabel.setTextColor(primaryColor)
+        binding.layersEraseIcon.applyColorFilter(textColor)
+        binding.layersEraseLabel.setTextColor(primaryColor)
+        binding.layersRestoreIcon.applyColorFilter(textColor)
+        binding.layersRestoreLabel.setTextColor(primaryColor)
+
         binding.layersList.layoutManager = LinearLayoutManager(activity, RecyclerView.HORIZONTAL, false)
         binding.layersList.adapter = adapter
 
         binding.layersAdd.setOnClickListener { onAddLayer() }
+        binding.layersCrop.setOnClickListener {
+            if (layersView.selectedLayer() != null) onCropLayer()
+        }
+        binding.layersErase.setOnClickListener {
+            if (layersView.selectedLayer() != null) onEraseLayer()
+        }
+        binding.layersRestore.setOnClickListener {
+            if (layersView.selectedLayer() != null) onRestoreLayer()
+        }
         binding.layersReset.setOnClickListener { resetSelectedLayer() }
         binding.layersMoveUp.setOnClickListener { moveSelectedLayer(1) }
         binding.layersMoveDown.setOnClickListener { moveSelectedLayer(-1) }
@@ -112,15 +131,22 @@ class EditorLayersDialog(
         val canMoveDown = selectedLayer != null && selectedIndex > 0
         val hasSelection = selectedLayer != null
 
+        val toolAlpha = if (hasSelection) 1f else 0.35f
         binding.layersOpacity.isEnabled = hasSelection
         binding.layersReset.isEnabled = hasSelection
         binding.layersMoveUp.isEnabled = canMoveUp
         binding.layersMoveDown.isEnabled = canMoveDown
         binding.layersDelete.isEnabled = hasSelection
-        binding.layersReset.alpha = if (hasSelection) 1f else 0.35f
+        binding.layersCrop.isEnabled = hasSelection
+        binding.layersErase.isEnabled = hasSelection
+        binding.layersRestore.isEnabled = hasSelection && (selectedLayer?.hasMask() == true)
+        binding.layersReset.alpha = toolAlpha
         binding.layersMoveUp.alpha = if (canMoveUp) 1f else 0.35f
         binding.layersMoveDown.alpha = if (canMoveDown) 1f else 0.35f
-        binding.layersDelete.alpha = if (hasSelection) 1f else 0.35f
+        binding.layersDelete.alpha = toolAlpha
+        binding.layersCrop.alpha = toolAlpha
+        binding.layersErase.alpha = toolAlpha
+        binding.layersRestore.alpha = if (binding.layersRestore.isEnabled) 1f else 0.35f
 
         updatingOpacity = true
         val opacity = if (selectedLayer != null) {

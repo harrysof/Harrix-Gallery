@@ -13,7 +13,9 @@ import android.view.View
 import org.fossify.gallery.models.EditorLayer
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -39,8 +41,24 @@ class EditorLayersView @JvmOverloads constructor(
         const val MODE_SCALE = 2
         const val MODE_TRANSFORM = 3
 
+        const val TOOL_NONE = 0
+        const val TOOL_ERASE = 1
+        const val TOOL_RESTORE = 2
+        const val TOOL_CROP = 3
+
         const val MIN_WIDTH_FRACTION = 0.04f
         const val MAX_WIDTH_FRACTION = 4f
+
+        private const val CROP_NONE = 0
+        private const val CROP_MOVE = 1
+        private const val CROP_TOP_LEFT = 2
+        private const val CROP_TOP_RIGHT = 3
+        private const val CROP_BOTTOM_LEFT = 4
+        private const val CROP_BOTTOM_RIGHT = 5
+        private const val CROP_LEFT = 6
+        private const val CROP_TOP = 7
+        private const val CROP_RIGHT = 8
+        private const val CROP_BOTTOM = 9
 
         /**
          * Draws [layers] over [base] at the full resolution of [base]. The caller owns the
@@ -68,7 +86,7 @@ class EditorLayersView @JvmOverloads constructor(
                 paint.alpha = layer.alpha
                 canvas.save()
                 canvas.rotate(layer.rotation, centerX, centerY)
-                canvas.drawBitmap(layer.bitmap, null, destination, paint)
+                canvas.drawBitmap(layer.editedBitmap(), null, destination, paint)
                 canvas.restore()
             }
             return result
@@ -104,6 +122,38 @@ class EditorLayersView @JvmOverloads constructor(
         strokeWidth = 1.5f * density
         color = 0x99000000.toInt()
     }
+    private val cropDimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x99000000.toInt()
+    }
+    private val cropBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.5f * density
+        color = Color.WHITE
+    }
+    private val cropGridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 0.75f * density
+        color = 0x88FFFFFF.toInt()
+    }
+    private val cropHandleRadius = 6f * density
+    private val cropTouchRadius = 28f * density
+
+    var activeTool = TOOL_NONE
+        private set
+    var onToolChanged: ((Int) -> Unit)? = null
+
+    private var brushRadiusPx = 25f * density
+    private var maskPointerId = MotionEvent.INVALID_POINTER_ID
+    private var maskStrokeActive = false
+    private var lastMaskX = 0f
+    private var lastMaskY = 0f
+    private var cropPointerId = MotionEvent.INVALID_POINTER_ID
+    private var cropGesture = CROP_NONE
+    private val cropDraft = RectF(0f, 0f, 1f, 1f)
+    private val cropStartDraft = RectF()
+    private val cropActiveRect = RectF()
+    private var cropDownLocalX = 0f
+    private var cropDownLocalY = 0f
 
     private var gestureMode = MODE_NONE
     private var lastTouchX = 0f
@@ -146,6 +196,119 @@ class EditorLayersView @JvmOverloads constructor(
         return synchronized(layerLock) { layers.firstOrNull { it.id == id } }
     }
 
+    fun setBrushSizeProgress(progress: Int) {
+        val clamped = progress.coerceIn(0, 100)
+        val radiusDp = 4f + clamped / 100f * 56f
+        brushRadiusPx = radiusDp * density
+    }
+
+    fun startEraseTool(restore: Boolean): Boolean {
+        val layer = selectedLayer() ?: return false
+        if (!layer.visible) {
+            setLayerVisible(layer.id, true)
+        }
+        activeTool = if (restore) TOOL_RESTORE else TOOL_ERASE
+        maskPointerId = MotionEvent.INVALID_POINTER_ID
+        maskStrokeActive = false
+        invalidate()
+        onToolChanged?.invoke(activeTool)
+        return true
+    }
+
+    fun switchMaskTool(restore: Boolean) {
+        if (activeTool != TOOL_ERASE && activeTool != TOOL_RESTORE) return
+        val newTool = if (restore) TOOL_RESTORE else TOOL_ERASE
+        if (activeTool == newTool) return
+        activeTool = newTool
+        maskPointerId = MotionEvent.INVALID_POINTER_ID
+        maskStrokeActive = false
+        invalidate()
+        onToolChanged?.invoke(activeTool)
+    }
+
+    fun startCropTool(): Boolean {
+        val layer = selectedLayer() ?: return false
+        if (!layer.visible) {
+            setLayerVisible(layer.id, true)
+        }
+        cropDraft.set(0f, 0f, 1f, 1f)
+        cropGesture = CROP_NONE
+        cropPointerId = MotionEvent.INVALID_POINTER_ID
+        activeTool = TOOL_CROP
+        maskStrokeActive = false
+        invalidate()
+        onToolChanged?.invoke(activeTool)
+        return true
+    }
+
+    fun cancelTool() {
+        if (activeTool == TOOL_NONE) return
+        activeTool = TOOL_NONE
+        cropGesture = CROP_NONE
+        cropPointerId = MotionEvent.INVALID_POINTER_ID
+        maskPointerId = MotionEvent.INVALID_POINTER_ID
+        maskStrokeActive = false
+        invalidate()
+        onToolChanged?.invoke(TOOL_NONE)
+    }
+
+    /** Crops the selected layer to [cropDraft]. Returns true when pixels were cropped. */
+    fun applyCrop(): Boolean {
+        if (activeTool != TOOL_CROP) return false
+        val layer = selectedLayer()
+        if (layer == null || imageRect.width() <= 0f || imageRect.height() <= 0f) {
+            cancelTool()
+            return false
+        }
+
+        val bitmapWidth = layer.bitmap.width
+        val bitmapHeight = layer.bitmap.height
+        if (bitmapWidth <= 0 || bitmapHeight <= 0) {
+            cancelTool()
+            return false
+        }
+
+        val left = floor(cropDraft.left * bitmapWidth).toInt().coerceIn(0, bitmapWidth - 1)
+        val top = floor(cropDraft.top * bitmapHeight).toInt().coerceIn(0, bitmapHeight - 1)
+        val right = ceil(cropDraft.right * bitmapWidth).toInt().coerceIn(left + 1, bitmapWidth)
+        val bottom = ceil(cropDraft.bottom * bitmapHeight).toInt().coerceIn(top + 1, bitmapHeight)
+        if (left == 0 && top == 0 && right == bitmapWidth && bottom == bitmapHeight) {
+            cancelTool()
+            return false
+        }
+
+        val oldAspect = layer.aspectRatio
+        val oldWidthFraction = layer.widthFraction
+        val oldCenterX = layer.centerX
+        val oldCenterY = layer.centerY
+        val oldRotation = layer.rotation
+        val oldDisplayWidth = imageRect.width() * oldWidthFraction
+        val oldDisplayHeight = oldDisplayWidth / oldAspect
+        val cropCenterU = (left + right) / 2f / bitmapWidth
+        val cropCenterV = (top + bottom) / 2f / bitmapHeight
+        val localDx = (cropCenterU - 0.5f) * oldDisplayWidth
+        val localDy = (cropCenterV - 0.5f) * oldDisplayHeight
+        val radians = Math.toRadians(oldRotation.toDouble())
+        val cosValue = cos(radians).toFloat()
+        val sinValue = sin(radians).toFloat()
+        val rotatedDx = localDx * cosValue - localDy * sinValue
+        val rotatedDy = localDx * sinValue + localDy * cosValue
+
+        layer.cropPixels(left, top, right, bottom)
+        layer.widthFraction = (oldWidthFraction * (right - left).toFloat() / bitmapWidth)
+            .coerceIn(MIN_WIDTH_FRACTION, MAX_WIDTH_FRACTION)
+        layer.centerX = oldCenterX + rotatedDx / imageRect.width()
+        layer.centerY = oldCenterY + rotatedDy / imageRect.height()
+
+        activeTool = TOOL_NONE
+        cropGesture = CROP_NONE
+        cropPointerId = MotionEvent.INVALID_POINTER_ID
+        invalidate()
+        onLayersChanged?.invoke()
+        onToolChanged?.invoke(TOOL_NONE)
+        return true
+    }
+
     fun addLayer(bitmap: Bitmap, name: String): EditorLayer {
         val layer = EditorLayer(
             id = layerIdGenerator.getAndIncrement(),
@@ -173,6 +336,14 @@ class EditorLayersView @JvmOverloads constructor(
         if (selectedLayerId == id) {
             selectedLayerId = synchronized(layerLock) { layers.lastOrNull()?.id }
             onSelectionChanged?.invoke(selectedLayer())
+        }
+        if (activeTool != TOOL_NONE) {
+            activeTool = TOOL_NONE
+            cropGesture = CROP_NONE
+            cropPointerId = MotionEvent.INVALID_POINTER_ID
+            maskPointerId = MotionEvent.INVALID_POINTER_ID
+            maskStrokeActive = false
+            onToolChanged?.invoke(TOOL_NONE)
         }
         invalidate()
         onLayersChanged?.invoke()
@@ -242,6 +413,11 @@ class EditorLayersView @JvmOverloads constructor(
         synchronized(layerLock) { layers.clear() }
         selectedLayerId = null
         baseBitmap = null
+        activeTool = TOOL_NONE
+        cropGesture = CROP_NONE
+        cropPointerId = MotionEvent.INVALID_POINTER_ID
+        maskPointerId = MotionEvent.INVALID_POINTER_ID
+        maskStrokeActive = false
         invalidate()
         onSelectionChanged?.invoke(null)
         onLayersChanged?.invoke()
@@ -271,7 +447,11 @@ class EditorLayersView @JvmOverloads constructor(
 
         val selected = selectedLayerId?.let { id -> snapshot.firstOrNull { it.id == id } }
         if (selected != null && selected.visible) {
-            drawSelection(canvas, selected)
+            if (activeTool == TOOL_CROP) {
+                drawCropOverlay(canvas, selected)
+            } else {
+                drawSelection(canvas, selected, showHandles = activeTool == TOOL_NONE)
+            }
         }
     }
 
@@ -280,25 +460,94 @@ class EditorLayersView @JvmOverloads constructor(
         layerPaint.alpha = layer.alpha
         canvas.save()
         canvas.rotate(layer.rotation, destination.centerX(), destination.centerY())
-        canvas.drawBitmap(layer.bitmap, null, destination, layerPaint)
+        canvas.drawBitmap(layer.editedBitmap(), null, destination, layerPaint)
         canvas.restore()
     }
 
-    private fun drawSelection(canvas: Canvas, layer: EditorLayer) {
+    private fun drawSelection(canvas: Canvas, layer: EditorLayer, showHandles: Boolean = true) {
         val rect = layerViewRect(layer)
         canvas.save()
         canvas.rotate(layer.rotation, rect.centerX(), rect.centerY())
         canvas.drawRect(rect, borderPaint)
-        val corners = rectCorners(rect)
-        for (i in corners.indices step 2) {
-            canvas.drawCircle(corners[i], corners[i + 1], handleRadius, handleFillPaint)
-            canvas.drawCircle(corners[i], corners[i + 1], handleRadius, handleStrokePaint)
+        if (showHandles) {
+            val corners = rectCorners(rect)
+            for (i in corners.indices step 2) {
+                canvas.drawCircle(corners[i], corners[i + 1], handleRadius, handleFillPaint)
+                canvas.drawCircle(corners[i], corners[i + 1], handleRadius, handleStrokePaint)
+            }
+        }
+        canvas.restore()
+    }
+
+    private fun drawCropOverlay(canvas: Canvas, layer: EditorLayer) {
+        val layerRect = layerViewRect(layer)
+        if (layerRect.width() <= 0f || layerRect.height() <= 0f) return
+        val cropRect = RectF(
+            layerRect.left + cropDraft.left * layerRect.width(),
+            layerRect.top + cropDraft.top * layerRect.height(),
+            layerRect.left + cropDraft.right * layerRect.width(),
+            layerRect.top + cropDraft.bottom * layerRect.height(),
+        )
+
+        canvas.save()
+        canvas.rotate(layer.rotation, layerRect.centerX(), layerRect.centerY())
+        canvas.drawRect(layerRect.left, layerRect.top, layerRect.right, cropRect.top, cropDimPaint)
+        canvas.drawRect(layerRect.left, cropRect.bottom, layerRect.right, layerRect.bottom, cropDimPaint)
+        canvas.drawRect(layerRect.left, cropRect.top, cropRect.left, cropRect.bottom, cropDimPaint)
+        canvas.drawRect(cropRect.right, cropRect.top, layerRect.right, cropRect.bottom, cropDimPaint)
+
+        canvas.drawRect(cropRect, cropBorderPaint)
+        val thirdWidth = cropRect.width() / 3f
+        val thirdHeight = cropRect.height() / 3f
+        for (i in 1..2) {
+            val x = cropRect.left + thirdWidth * i
+            val y = cropRect.top + thirdHeight * i
+            canvas.drawLine(x, cropRect.top, x, cropRect.bottom, cropGridPaint)
+            canvas.drawLine(cropRect.left, y, cropRect.right, y, cropGridPaint)
+        }
+
+        val centerX = cropRect.centerX()
+        val centerY = cropRect.centerY()
+        val points = floatArrayOf(
+            cropRect.left, cropRect.top,
+            cropRect.right, cropRect.top,
+            cropRect.left, cropRect.bottom,
+            cropRect.right, cropRect.bottom,
+            centerX, cropRect.top,
+            centerX, cropRect.bottom,
+            cropRect.left, centerY,
+            cropRect.right, centerY,
+        )
+        for (i in points.indices step 2) {
+            val radius = if (i < 8) cropHandleRadius else cropHandleRadius * 0.72f
+            canvas.drawCircle(points[i], points[i + 1], radius, handleFillPaint)
+            canvas.drawCircle(points[i], points[i + 1], radius, handleStrokePaint)
         }
         canvas.restore()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         updateImageRect()
+
+        if (activeTool == TOOL_ERASE || activeTool == TOOL_RESTORE) {
+            val layer = selectedLayer()
+            if (layer == null || !layer.visible) {
+                cancelTool()
+            } else {
+                handleMaskTouch(event, layer)
+            }
+            return true
+        }
+
+        if (activeTool == TOOL_CROP) {
+            val layer = selectedLayer()
+            if (layer == null || !layer.visible || imageRect.width() <= 0f) {
+                cancelTool()
+            } else {
+                handleCropTouch(event, layer)
+            }
+            return true
+        }
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> handleActionDown(event)
@@ -325,6 +574,196 @@ class EditorLayersView @JvmOverloads constructor(
     override fun performClick(): Boolean {
         super.performClick()
         return true
+    }
+
+    private fun handleMaskTouch(event: MotionEvent, layer: EditorLayer) {
+        val restore = activeTool == TOOL_RESTORE
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                maskPointerId = event.getPointerId(0)
+                maskStrokeActive = true
+                parent?.requestDisallowInterceptTouchEvent(true)
+                val pixel = viewToLayerPixel(layer, event.x, event.y)
+                lastMaskX = pixel.first
+                lastMaskY = pixel.second
+                layer.applyMaskStroke(
+                    fromX = null,
+                    fromY = null,
+                    toX = pixel.first,
+                    toY = pixel.second,
+                    radius = brushRadiusInLayerPx(layer),
+                    restore = restore,
+                )
+                invalidate()
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (!maskStrokeActive) return
+                val pointerIndex = event.findPointerIndex(maskPointerId)
+                if (pointerIndex < 0) return
+                val pixel = viewToLayerPixel(layer, event.getX(pointerIndex), event.getY(pointerIndex))
+                layer.applyMaskStroke(
+                    fromX = lastMaskX,
+                    fromY = lastMaskY,
+                    toX = pixel.first,
+                    toY = pixel.second,
+                    radius = brushRadiusInLayerPx(layer),
+                    restore = restore,
+                )
+                lastMaskX = pixel.first
+                lastMaskY = pixel.second
+                invalidate()
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (maskStrokeActive) {
+                    maskStrokeActive = false
+                    maskPointerId = MotionEvent.INVALID_POINTER_ID
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    onLayersChanged?.invoke()
+                }
+            }
+        }
+    }
+
+    private fun handleCropTouch(event: MotionEvent, layer: EditorLayer) {
+        val rect = layerViewRect(layer)
+        if (rect.width() <= 0f || rect.height() <= 0f) return
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                cropPointerId = event.getPointerId(0)
+                val local = viewToLayerLocal(layer, event.x, event.y)
+                cropDownLocalX = local.first
+                cropDownLocalY = local.second
+                cropStartDraft.set(cropDraft)
+                cropActiveRect.set(rect)
+                cropGesture = detectCropGesture(rect, local.first, local.second)
+                if (cropGesture != CROP_NONE) {
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (cropGesture == CROP_NONE) return
+                val pointerIndex = event.findPointerIndex(cropPointerId)
+                if (pointerIndex < 0) return
+                val local = viewToLayerLocal(layer, event.getX(pointerIndex), event.getY(pointerIndex))
+                val dx = (local.first - cropDownLocalX) / cropActiveRect.width()
+                val dy = (local.second - cropDownLocalY) / cropActiveRect.height()
+                updateCropDraft(dx, dy)
+                invalidate()
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                cropGesture = CROP_NONE
+                cropPointerId = MotionEvent.INVALID_POINTER_ID
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+        }
+    }
+
+    private fun detectCropGesture(layerRect: RectF, x: Float, y: Float): Int {
+        val cropLeft = layerRect.left + cropDraft.left * layerRect.width()
+        val cropTop = layerRect.top + cropDraft.top * layerRect.height()
+        val cropRight = layerRect.left + cropDraft.right * layerRect.width()
+        val cropBottom = layerRect.top + cropDraft.bottom * layerRect.height()
+        val centerX = (cropLeft + cropRight) / 2f
+        val centerY = (cropTop + cropBottom) / 2f
+        val handles = listOf(
+            CROP_TOP_LEFT to (cropLeft to cropTop),
+            CROP_TOP_RIGHT to (cropRight to cropTop),
+            CROP_BOTTOM_LEFT to (cropLeft to cropBottom),
+            CROP_BOTTOM_RIGHT to (cropRight to cropBottom),
+            CROP_LEFT to (cropLeft to centerY),
+            CROP_TOP to (centerX to cropTop),
+            CROP_RIGHT to (cropRight to centerY),
+            CROP_BOTTOM to (centerX to cropBottom),
+        )
+        for ((gesture, point) in handles) {
+            if (hypot(x - point.first, y - point.second) <= cropTouchRadius) {
+                return gesture
+            }
+        }
+        return if (x in cropLeft..cropRight && y in cropTop..cropBottom) CROP_MOVE else CROP_NONE
+    }
+
+    private fun updateCropDraft(dx: Float, dy: Float) {
+        val minWidth = (cropTouchRadius / cropActiveRect.width()).coerceIn(0.04f, 0.45f)
+        val minHeight = (cropTouchRadius / cropActiveRect.height()).coerceIn(0.04f, 0.45f)
+        val start = cropStartDraft
+        var left = start.left
+        var top = start.top
+        var right = start.right
+        var bottom = start.bottom
+
+        when (cropGesture) {
+            CROP_MOVE -> {
+                val width = start.width()
+                val height = start.height()
+                left = (start.left + dx).coerceIn(0f, 1f - width)
+                top = (start.top + dy).coerceIn(0f, 1f - height)
+                right = left + width
+                bottom = top + height
+            }
+
+            CROP_TOP_LEFT -> {
+                left = (start.left + dx).coerceIn(0f, right - minWidth)
+                top = (start.top + dy).coerceIn(0f, bottom - minHeight)
+            }
+
+            CROP_TOP_RIGHT -> {
+                right = (start.right + dx).coerceIn(left + minWidth, 1f)
+                top = (start.top + dy).coerceIn(0f, bottom - minHeight)
+            }
+
+            CROP_BOTTOM_LEFT -> {
+                left = (start.left + dx).coerceIn(0f, right - minWidth)
+                bottom = (start.bottom + dy).coerceIn(top + minHeight, 1f)
+            }
+
+            CROP_BOTTOM_RIGHT -> {
+                right = (start.right + dx).coerceIn(left + minWidth, 1f)
+                bottom = (start.bottom + dy).coerceIn(top + minHeight, 1f)
+            }
+
+            CROP_LEFT -> left = (start.left + dx).coerceIn(0f, right - minWidth)
+            CROP_RIGHT -> right = (start.right + dx).coerceIn(left + minWidth, 1f)
+            CROP_TOP -> top = (start.top + dy).coerceIn(0f, bottom - minHeight)
+            CROP_BOTTOM -> bottom = (start.bottom + dy).coerceIn(top + minHeight, 1f)
+        }
+        cropDraft.set(left, top, right, bottom)
+    }
+
+    private fun viewToLayerLocal(layer: EditorLayer, x: Float, y: Float): Pair<Float, Float> {
+        val center = layerCenter(layer)
+        val radians = Math.toRadians((-layer.rotation).toDouble())
+        val dx = x - center.first
+        val dy = y - center.second
+        val cosValue = cos(radians).toFloat()
+        val sinValue = sin(radians).toFloat()
+        return Pair(
+            center.first + dx * cosValue - dy * sinValue,
+            center.second + dx * sinValue + dy * cosValue,
+        )
+    }
+
+    private fun viewToLayerPixel(layer: EditorLayer, x: Float, y: Float): Pair<Float, Float> {
+        val local = viewToLayerLocal(layer, x, y)
+        val rect = layerViewRect(layer)
+        val center = layerCenter(layer)
+        val width = rect.width().coerceAtLeast(1f)
+        val height = rect.height().coerceAtLeast(1f)
+        return Pair(
+            ((local.first - center.first) / width + 0.5f) * layer.bitmap.width,
+            ((local.second - center.second) / height + 0.5f) * layer.bitmap.height,
+        )
+    }
+
+    private fun brushRadiusInLayerPx(layer: EditorLayer): Float {
+        val displayWidth = imageRect.width() * layer.widthFraction
+        if (displayWidth <= 0.5f || layer.bitmap.width <= 0) return 1f
+        return (brushRadiusPx / displayWidth * layer.bitmap.width).coerceAtLeast(0.75f)
     }
 
     private fun handleActionDown(event: MotionEvent) {

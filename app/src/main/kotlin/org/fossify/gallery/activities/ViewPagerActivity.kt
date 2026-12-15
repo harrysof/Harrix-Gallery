@@ -107,7 +107,10 @@ import org.fossify.gallery.extensions.getFavoritePaths
 import org.fossify.gallery.extensions.getShortcutImage
 import org.fossify.gallery.extensions.handleMediaManagementPrompt
 import org.fossify.gallery.extensions.hideSystemUI
+import org.fossify.gallery.extensions.isCompressibleImage
 import org.fossify.gallery.extensions.isDownloadsFolder
+import org.fossify.gallery.extensions.launchCompressImagesDialog
+import org.fossify.gallery.extensions.launchConvertImagesDialog
 import org.fossify.gallery.extensions.launchResizeImageDialog
 import org.fossify.gallery.extensions.launchSettings
 import org.fossify.gallery.extensions.mediaDB
@@ -308,6 +311,11 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 findItem(R.id.menu_save_as).isVisible = rotationDegrees != 0
                 findItem(R.id.menu_print).isVisible = currentMedium.isImage() || currentMedium.isRaw()
                 findItem(R.id.menu_resize).isVisible = visibleBottomActions and BOTTOM_ACTION_RESIZE == 0 && currentMedium.isImage()
+                val canConvert = !currentMedium.getIsInRecycleBin() && (currentMedium.isImage() || currentMedium.isGIF())
+                findItem(R.id.menu_convert).isVisible = canConvert
+                findItem(R.id.menu_compress).isVisible =
+                    canConvert && currentMedium.isImage() &&
+                            currentMedium.path.isCompressibleImage()
                 findItem(R.id.menu_hide).isVisible =
                     (!isRPlus() || isExternalStorageManager()) && !currentMedium.isHidden() && visibleBottomActions and BOTTOM_ACTION_TOGGLE_VISIBILITY == 0 && !currentMedium.getIsInRecycleBin()
 
@@ -379,6 +387,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 R.id.menu_save_as -> saveImageAs()
                 R.id.menu_create_shortcut -> createShortcut()
                 R.id.menu_resize -> resizeImage()
+                R.id.menu_convert -> convertImage()
+                R.id.menu_compress -> compressImage()
                 R.id.menu_settings -> launchSettings()
                 R.id.menu_copy_to_clipboard -> copyImageToClipboard()
                 else -> return@setOnMenuItemClickListener false
@@ -1159,6 +1169,29 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private fun resizeImage() {
         val oldPath = getCurrentPath()
         launchResizeImageDialog(oldPath)
+    }
+
+    private fun convertImage() {
+        val path = getCurrentPath()
+        if (path.isEmpty()) return
+        launchConvertImagesDialog(listOf(path)) {
+            mPos = -1
+            mPrevHashcode = 0
+            refreshViewPager()
+        }
+    }
+
+    private fun compressImage() {
+        val medium = getCurrentMedium() ?: return
+        if (!medium.path.isCompressibleImage()) {
+            toast(R.string.unsupported_compression)
+            return
+        }
+        launchCompressImagesDialog(listOf(medium.path)) {
+            mPos = -1
+            mPrevHashcode = 0
+            refreshViewPager()
+        }
     }
 
     private fun copyImageToClipboard() {

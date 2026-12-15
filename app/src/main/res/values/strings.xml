@@ -105,6 +105,16 @@
     <string name="layer_show">Show layer</string>
     <string name="layer_image_failed">Could not load that image</string>
     <string name="layer_name_default">Image layer</string>
+    <string name="layer_crop_action">Crop layer</string>
+    <string name="layer_erase">Erase</string>
+    <string name="layer_restore">Restore</string>
+    <string name="layer_erase_hint">Draw over the layer to erase parts</string>
+    <string name="layer_restore_hint">Draw over the layer to restore erased parts</string>
+    <string name="layer_crop_hint">Drag the handles to crop this layer</string>
+    <string name="layer_tool_done">Done</string>
+    <string name="layer_tool_cancel">Cancel crop</string>
+    <string name="layer_tool_apply">Apply crop</string>
+    <string name="layer_brush_size">Brush size</string>
     <string name="rotate">Rotate</string>
     <string name="invalid_image_path">Invalid image path</string>
     <string name="invalid_video_path">Invalid video path</string>
@@ -210,6 +220,10 @@
     <string name="show_media_count">Show folder media count on the main view</string>
     <string name="show_extended_details">Show extended details over fullscreen media</string>
     <string name="manage_extended_details">Manage extended details</string>
+    <string name="extended_details_window_size">Extended details window size</string>
+    <string name="extended_details_window_size_hint" formatted="false">Scale the extended details window. 100% is the default size.</string>
+    <string name="extended_details_background_opacity">Extended details background opacity</string>
+    <string name="extended_details_background_opacity_hint" formatted="false">0% is fully transparent, 100% is fully opaque. Default is 80%.</string>
     <string name="one_finger_zoom">Allow one finger zoom at fullscreen media</string>
     <string name="allow_instant_change">Allow instantly changing media by clicking on screen sides</string>
     <string name="allow_deep_zooming_images">Allow deep zooming images</string>

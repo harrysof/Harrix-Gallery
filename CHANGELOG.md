@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-15
+### Added
+- Per-layer editing tools in the photo editor: crop a layer, erase parts of a layer with a brush, and restore erased parts by painting them back
+- Compress and Convert actions are now available from the overflow menu while viewing a single image
+- Extended details window size and background opacity options
+
+### Changed
+- Settings section titles now work as collapsible accordions instead of always being expanded
+- Extended details now show the title using the full available width, combine resolution, size, bitrate and FPS of videos on one row, and no longer show the megapixel count
+
 ## [1.16.1] - 2026-12-12
 ### Fixed
 - Fixed importing an image as a layer failing for picker/cloud content URIs and for formats that BitmapFactory cannot decode
