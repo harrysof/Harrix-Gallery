@@ -4,7 +4,7 @@ import android.content.Context
 import org.fossify.commons.models.RadioItem
 import org.fossify.gallery.R
 
-const val DEFAULT_THUMBNAIL_SPACING_DP = 6
+const val DEFAULT_THUMBNAIL_SPACING_DP = 8
 
 val THUMBNAIL_SPACING_OPTIONS = listOf(0, 2, 4, 6, 8, 12, 16, 24)
 

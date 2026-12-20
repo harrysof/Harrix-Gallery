@@ -6,12 +6,14 @@ import com.squareup.picasso.Picasso
 import okhttp3.Request
 import okhttp3.Response
 import org.fossify.commons.FossifyApp
+import org.fossify.gallery.helpers.applyDefaultSettings
 
 class App : FossifyApp() {
 
     override val isAppLockFeatureAvailable = true
 
     override fun onCreate() {
+        applyDefaultSettings(this)
         super.onCreate()
         Reprint.initialize(this)
         Picasso.setSingletonInstance(Picasso.Builder(this).downloader(object : Downloader {
