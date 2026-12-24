@@ -80,8 +80,9 @@
             android:gravity="center"
             android:maxLines="2"
             android:text="@string/layer_crop_hint"
+            android:fontFamily="@font/manrope_medium"
             android:textColor="@android:color/white"
-            android:textSize="@dimen/medium_text_size" />
+            android:textSize="13sp" />
 
         <ImageView
             android:id="@+id/bottom_layer_crop_apply"

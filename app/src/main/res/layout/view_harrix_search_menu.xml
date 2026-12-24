@@ -4,13 +4,19 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize">
+        android:layout_height="68dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/top_toolbar"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+            android:background="@android:color/transparent"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp"
+            app:contentInsetStart="4dp"
+            app:contentInsetStartWithNavigation="4dp"
+            app:contentInsetEnd="0dp"
+            app:titleTextAppearance="@style/Harrix.TextAppearance.ToolbarTitle" />
 
         <LinearLayout
             android:id="@+id/search_bar_container"
@@ -18,45 +24,61 @@
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/small_margin"
-            android:paddingEnd="@dimen/small_margin"
+            android:paddingStart="6dp"
+            android:paddingEnd="12dp"
             android:visibility="gone">
 
             <ImageButton
                 android:id="@+id/search_back_icon"
-                android:layout_width="@dimen/list_touch_target_min"
-                android:layout_height="@dimen/list_touch_target_min"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/hx_ripple_circle"
                 android:contentDescription="@string/back"
-                android:padding="@dimen/normal_margin"
-                android:src="@drawable/ic_arrow_left_vector" />
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_left_vector"
+                android:tint="?attr/colorControlNormal" />
 
-            <EditText
-                android:id="@+id/search_edit_text"
+            <FrameLayout
+                android:id="@+id/search_pill"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginStart="2dp"
                 android:layout_weight="1"
-                android:background="@null"
-                android:ellipsize="end"
-                android:gravity="start|center_vertical"
-                android:hint="@string/search"
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:maxLines="1"
-                android:paddingStart="@dimen/medium_margin"
-                android:paddingEnd="@dimen/medium_margin"
-                android:singleLine="true"
-                android:textSize="@dimen/big_text_size" />
+                android:background="@drawable/hx_search_pill">
 
-            <ImageButton
-                android:id="@+id/search_clear_icon"
-                android:layout_width="@dimen/list_touch_target_min"
-                android:layout_height="@dimen/list_touch_target_min"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/clear_search"
-                android:padding="@dimen/normal_margin"
-                android:src="@drawable/ic_cross_vector"
-                android:visibility="gone" />
+                <EditText
+                    android:id="@+id/search_edit_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/manrope_regular"
+                    android:gravity="start|center_vertical"
+                    android:hint="@string/search"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="44dp"
+                    android:singleLine="true"
+                    android:textSize="15sp" />
+
+                <ImageButton
+                    android:id="@+id/search_clear_icon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/hx_ripple_circle"
+                    android:contentDescription="@string/clear_search"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_cross_vector"
+                    android:tint="?attr/colorControlNormal"
+                    android:visibility="gone" />
+
+            </FrameLayout>
 
         </LinearLayout>
 

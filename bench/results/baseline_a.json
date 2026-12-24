@@ -1,0 +1,87 @@
+﻿{
+    "label":  "baseline_a",
+    "timestamp":  "2026-12-20T20:43:55",
+    "cold_start_total_ms":  {
+                                "median":  299,
+                                "samples":  [
+                                                278,
+                                                298,
+                                                299,
+                                                319,
+                                                306,
+                                                311,
+                                                287
+                                            ],
+                                "mean":  299.71428571428572
+                            },
+    "cold_start_wait_ms":  {
+                               "median":  300,
+                               "samples":  [
+                                               283,
+                                               300,
+                                               300,
+                                               322,
+                                               309,
+                                               314,
+                                               289
+                                           ]
+                           },
+    "folder_grid_scroll":  {
+                               "slow_ui_thread":  0,
+                               "janky_frames":  7,
+                               "total_frames":  265,
+                               "frame_deadline_missed":  7,
+                               "p90_ms":  20,
+                               "slow_bitmap_uploads":  0,
+                               "p99_ms":  22,
+                               "p50_ms":  17,
+                               "slow_draw_commands":  5,
+                               "missed_vsync":  0,
+                               "janky_percent":  2.64,
+                               "p95_ms":  21
+                           },
+    "media_grid_scroll":  {
+                              "slow_ui_thread":  0,
+                              "janky_frames":  4,
+                              "total_frames":  419,
+                              "frame_deadline_missed":  4,
+                              "p90_ms":  18,
+                              "slow_bitmap_uploads":  0,
+                              "p99_ms":  18,
+                              "p50_ms":  17,
+                              "slow_draw_commands":  4,
+                              "missed_vsync":  0,
+                              "janky_percent":  0.95,
+                              "p95_ms":  18
+                          },
+    "tap_to_image":  {
+                         "first_visible_median_ms":  135,
+                         "samples":  [
+                                         {
+                                             "first_visible_ms":  204,
+                                             "full_ready_ms":  204
+                                         },
+                                         {
+                                             "first_visible_ms":  122,
+                                             "full_ready_ms":  122
+                                         },
+                                         {
+                                             "first_visible_ms":  136,
+                                             "full_ready_ms":  136
+                                         },
+                                         {
+                                             "first_visible_ms":  135,
+                                             "full_ready_ms":  136
+                                         },
+                                         {
+                                             "first_visible_ms":  123,
+                                             "full_ready_ms":  139
+                                         },
+                                         {
+                                             "first_visible_ms":  135,
+                                             "full_ready_ms":  136
+                                         }
+                                     ],
+                         "full_ready_median_ms":  136
+                     }
+}

@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="crop_image_view_background">#BB000000</color>
-    <color name="circle_black_background">#66000000</color>
-    <color name="video_editor_background">#000000</color>
-    <color name="video_editor_text">#FFFFFF</color>
-    <color name="video_editor_accent">#FFD400</color>
+    <color name="circle_black_background">#80000000</color>
+    <color name="video_editor_background">#08080A</color>
+    <color name="video_editor_text">#F5F5F7</color>
+    <color name="video_editor_accent">#FFD166</color>
+
+    <!-- Atelier Noir design tokens -->
+    <color name="atelier_canvas">#0B0B0E</color>
+    <color name="atelier_surface">#17171B</color>
+    <color name="atelier_surface_high">#1F1F24</color>
+    <color name="atelier_hairline">#2A2A30</color>
+    <color name="atelier_ink">#F5F5F7</color>
+    <color name="atelier_mist">#9A9AA3</color>
+    <color name="atelier_accent">#6C8CFF</color>
+    <color name="atelier_scrim">#A6000000</color>
+    <color name="ic_launcher_background">#14101E</color>
 </resources>

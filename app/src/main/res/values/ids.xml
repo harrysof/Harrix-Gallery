@@ -3,4 +3,7 @@
     <item name="thumbnail_style_tag" type="id" />
     <item name="media_item_binding_tag" type="id" />
     <item name="directory_item_binding_tag" type="id" />
+    <item name="hx_icon_res_tag" type="id" />
+    <item name="metallic_outline_tag" type="id" />
 </resources>
+

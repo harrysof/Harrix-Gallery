@@ -64,7 +64,7 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintVertical_bias="0" />
 
-        <org.fossify.gallery.views.EditorDrawCanvas
+        <com.harrix.gallery.views.EditorDrawCanvas
             android:id="@+id/editor_draw_canvas"
             android:layout_width="0dp"
             android:layout_height="0dp"
@@ -76,7 +76,7 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintVertical_bias="0" />
 
-        <org.fossify.gallery.views.EditorLayersView
+        <com.harrix.gallery.views.EditorLayersView
             android:id="@+id/editor_layers_view"
             android:layout_width="0dp"
             android:layout_height="0dp"

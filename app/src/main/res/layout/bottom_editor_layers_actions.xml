@@ -33,8 +33,9 @@
             android:layout_marginStart="@dimen/small_margin"
             android:maxLines="1"
             android:text="@string/add_layer_image"
+            android:fontFamily="@font/manrope_medium"
             android:textColor="@android:color/white"
-            android:textSize="@dimen/medium_text_size" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -63,8 +64,9 @@
             android:layout_marginStart="@dimen/small_margin"
             android:maxLines="1"
             android:text="@string/layers"
+            android:fontFamily="@font/manrope_medium"
             android:textColor="@android:color/white"
-            android:textSize="@dimen/medium_text_size" />
+            android:textSize="13sp" />
     </LinearLayout>
 
 </LinearLayout>

@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <org.fossify.gallery.views.HarrixSearchMenu
+    <com.harrix.gallery.views.HarrixSearchMenu
         android:id="@+id/main_menu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
@@ -36,9 +36,9 @@
             android:paddingStart="@dimen/activity_margin"
             android:paddingTop="@dimen/activity_margin"
             android:paddingEnd="@dimen/activity_margin"
+            android:fontFamily="@font/manrope_medium"
             android:text="@string/no_media_with_filters"
-            android:textSize="@dimen/bigger_text_size"
-            android:textStyle="italic"
+            android:textSize="16sp"
             android:visibility="gone" />
 
         <org.fossify.commons.views.MyTextView
@@ -50,7 +50,7 @@
             android:background="@drawable/ripple_all_corners"
             android:padding="@dimen/activity_margin"
             android:text="@string/change_filters_underlined"
-            android:textSize="@dimen/bigger_text_size"
+            android:textSize="16sp"
             android:visibility="gone" />
 
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -69,7 +69,6 @@
                     android:id="@+id/directories_grid"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layoutAnimation="@anim/layout_animation"
                     android:paddingTop="@dimen/medium_margin"
                     android:scrollbars="none"
                     app:layoutManager="org.fossify.commons.views.MyGridLayoutManager"
@@ -79,3 +78,4 @@
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
     </RelativeLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
+

@@ -1,6 +1,105 @@
 <resources>
 
+    <!-- Atelier Noir: override the library base themes so the bundled Manrope family and
+         the softened control shapes are inherited by every Harrix screen, including the
+         dynamically tinted and user-customized themes. -->
+    <style name="AppTheme.Base" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/color_primary</item>
+        <item name="colorPrimaryDark">@color/color_primary_dark</item>
+        <item name="colorAccent">@color/color_accent</item>
+        <item name="android:spinnerItemStyle">@style/SpinnerItem</item>
+        <item name="spinnerDropDownItemStyle">@style/SpinnerItem.DropDownItem</item>
+        <item name="android:spinnerDropDownItemStyle">@style/SpinnerItem.DropDownItem</item>
+        <item name="buttonStyle">@style/MyTransparentButton</item>
+        <item name="android:buttonStyle">@style/MyTransparentButton</item>
+        <item name="actionOverflowMenuStyle">@style/TopPopupMenu.Overflow.Dark</item>
+        <item name="android:textColor">@color/default_text_color</item>
+        <item name="android:colorControlHighlight">@color/activated_item_foreground</item>
+        <item name="colorControlHighlight">@color/activated_item_foreground</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="android:actionModeCloseDrawable">@drawable/ic_arrow_left_vector</item>
+        <item name="actionModeStyle">@style/AppCompat.ActionMode</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="windowActionModeOverlay">true</item>
+        <item name="android:actionOverflowButtonStyle">@style/ActionMenuOverflowIcon</item>
+        <item name="android:radioButtonStyle">@style/MyRadioButtonStyle</item>
+        <item name="radioButtonStyle">@style/MyRadioButtonStyle</item>
+        <item name="android:fontFamily">@font/manrope_regular</item>
+        <item name="fontFamily">@font/manrope_regular</item>
+    </style>
+
+    <style name="AppTheme.Base.Core" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:colorControlHighlight">@color/activated_item_foreground</item>
+        <item name="colorControlHighlight">@color/activated_item_foreground</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="windowActionModeOverlay">true</item>
+        <item name="actionOverflowMenuStyle">@style/TopPopupMenu.Overflow.Dark</item>
+        <item name="android:actionOverflowButtonStyle">@style/ActionMenuOverflowIcon</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:fontFamily">@font/manrope_regular</item>
+        <item name="fontFamily">@font/manrope_regular</item>
+    </style>
+
     <style name="AppTheme" parent="AppTheme.Base" />
+
+    <style name="AppTheme.ActionBar.TitleTextStyle" parent="">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="Harrix.TextAppearance.ToolbarTitle" parent="">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="Harrix.TextAppearance.ViewerTitle" parent="">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:letterSpacing">-0.005</item>
+    </style>
+
+    <style name="Harrix.TextAppearance.ToolbarSubtitle" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/manrope_medium</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <style name="Harrix.Text.Title" parent="">
+        <item name="android:fontFamily">@font/manrope_bold</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:letterSpacing">-0.025</item>
+    </style>
+
+    <style name="Harrix.Text.Heading" parent="">
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="Harrix.Text.Body" parent="">
+        <item name="android:fontFamily">@font/manrope_regular</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Harrix.Text.Label" parent="">
+        <item name="android:fontFamily">@font/manrope_medium</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Harrix.Text.Caption" parent="">
+        <item name="android:fontFamily">@font/manrope_medium</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.015</item>
+    </style>
+
+    <style name="Harrix.Text.Section" parent="">
+        <item name="android:fontFamily">@font/manrope_semibold</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.06</item>
+    </style>
 
     <style name="CustomBottomSheetDialogTheme" parent="Theme.Design.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/CustomBottomSheetStyle</item>
@@ -37,3 +136,4 @@
         <item name="android:backgroundDimAmount">0.7</item>
     </style>
 </resources>
+

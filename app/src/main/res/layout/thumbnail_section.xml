@@ -3,6 +3,12 @@
     android:id="@+id/thumbnail_section"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:alpha="0.64"
     android:clickable="false"
-    android:padding="@dimen/activity_margin"
-    android:textSize="@dimen/bigger_text_size" />
+    android:fontFamily="@font/manrope_semibold"
+    android:letterSpacing="0.06"
+    android:paddingStart="16dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="10dp"
+    android:textSize="12sp" />

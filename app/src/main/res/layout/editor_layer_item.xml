@@ -42,9 +42,10 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/small_margin"
         android:ellipsize="end"
+        android:fontFamily="@font/manrope_medium"
         android:gravity="center_horizontal"
         android:maxLines="1"
-        android:textSize="@dimen/smaller_text_size"
+        android:textSize="12sp"
         tools:text="Image layer" />
 
 </LinearLayout>

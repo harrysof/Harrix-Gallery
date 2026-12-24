@@ -218,7 +218,7 @@
     <string name="allow_video_gestures">Allow controlling video volume and brightness with vertical gestures</string>
     <string name="playback_speed">Playback speed</string>
     <string name="show_media_count">Show folder media count on the main view</string>
-    <string name="show_extended_details">Show extended details over fullscreen media</string>
+    <string name="show_extended_details">Show details when swiping up in fullscreen media</string>
     <string name="manage_extended_details">Manage extended details</string>
     <string name="extended_details_window_size">Extended details window size</string>
     <string name="extended_details_window_size_hint" formatted="false">Scale the extended details window. 100% is the default size.</string>
@@ -456,4 +456,23 @@
     <string name="editor_start">Start</string>
     <string name="editor_end">End</string>
     <string name="editor_straighten_value">Straighten: %1$d°</string>
+    <!-- Harrix additions -->
+    <string name="double_tap_zoom_power">Double tap zoom power</string>
+    <string name="double_tap_zoom_power_hint" formatted="false">How much a double tap zooms in, relative to the fitted image.</string>
+    <string name="double_tap_zoom_power_value">%1$sx</string>
+    <string name="video_double_tap_zoom">Double tap to zoom video</string>
+    <string name="video_screenshot_button">Use speed button to take screenshots</string>
+    <string name="screenshot">Screenshot</string>
+    <string name="screenshot_saved">Screenshot saved: %1$s</string>
+    <string name="edit_date_and_time">Edit date and time</string>
+    <string name="context_menus">Context menus</string>
+    <string name="menu_main_page">Main page menu</string>
+    <string name="menu_folder_page">Folder page menu</string>
+    <string name="menu_viewer_page">Media viewer menu</string>
+    <string name="about_description">A private, ad-free gallery for your photos and videos.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_faq">Frequently asked questions</string>
+    <string name="about_faq_hint">Open</string>
+    <string name="about_licenses_note">Harrix Gallery uses open-source libraries under their respective licences.</string>
+    <string name="menu_visibility_title">%1$s (check items to show)</string>
 </resources>

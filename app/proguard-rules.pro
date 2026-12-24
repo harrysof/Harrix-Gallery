@@ -1,3 +1,4 @@
+-keep class com.harrix.gallery.** { *; }
 -keep class org.fossify.** { *; }
 -dontwarn android.graphics.Canvas
 -dontwarn org.fossify.**
@@ -21,3 +22,9 @@ native <methods>;
 
 # Reprint
 -keep class com.github.ajalt.reprint.module.** { *; }
+
+# HarrixViewPager uses this framework method to finish a pending page settle so the
+# next touch can immediately reach the newly selected page.
+-keepclassmembers class androidx.viewpager.widget.ViewPager {
+    private void scrollToItem(int, boolean, int, boolean);
+}

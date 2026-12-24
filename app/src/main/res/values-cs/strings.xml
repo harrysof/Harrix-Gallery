@@ -243,16 +243,16 @@
     <string name="faq_18_title">Proč se mi během přehrávání videa zobrazují reklamy\?</string>
     <string name="faq_18_text">Naše aplikace žádné reklamy neobsahují. Pokud je vidíte během přehrávání videa, používáte na jeho přehrávání nějakou jinou aplikaci. Zkuste v nastavení zařízení najít svůj výchozí přehrávač videa a poté v něm použijte volbu „Vymazat výchozí“. Při příštím spuštění videa se zobrazí výzva k výběru aplikace, kde si můžete vybrat, jakou aplikaci chcete použít.</string>
     <string name="editor">Editor</string>
-    <string name="faq_5_text">Vyloučení zamezí zobrazení složky pouze ve Fossify Gallery, zatímco Skrýt funguje systémově a skryje složku i z ostatních galerií. Funguje tak, že v dané složce vytvoří prázdný soubor „.nomedia“, který pak můžete odstranit také pomocí libovolného správce souborů. Všimněte si, že některá zařízení neumožňují skrývání složek, jako je Camera, Screenshots a Downloads.</string>
-    <string name="faq_1_text">Nejprve musíte v nastavení zařízení v části Aplikace najít aktuálně výchozí galerii, najít tlačítko s nápisem „Otevřít ve výchozím nastavení“, klepnout na něj a vybrat možnost „Vymazat výchozí nastavení“. Při dalším pokusu o otevření obrázku nebo videa by se měl zobrazit výběr aplikace, kde můžete vybrat Fossify Gallery a nastavit ji jako výchozí aplikaci.</string>
-    <string name="exclude_folder_description">Tento výběr bude spolu s podsložkami vyloučen pouze z Fossify Gallery. Vyloučené složky můžete spravovat v Nastavení.</string>
-    <string name="excluded_activity_placeholder">Vyloučením složek se tyto složky spolu s podsložkami skryjí pouze v aplikaci Fossify Gallery, v ostatních aplikacích budou stále viditelné.
+    <string name="faq_5_text">Vyloučení zamezí zobrazení složky pouze ve Harrix Gallery, zatímco Skrýt funguje systémově a skryje složku i z ostatních galerií. Funguje tak, že v dané složce vytvoří prázdný soubor „.nomedia“, který pak můžete odstranit také pomocí libovolného správce souborů. Všimněte si, že některá zařízení neumožňují skrývání složek, jako je Camera, Screenshots a Downloads.</string>
+    <string name="faq_1_text">Nejprve musíte v nastavení zařízení v části Aplikace najít aktuálně výchozí galerii, najít tlačítko s nápisem „Otevřít ve výchozím nastavení“, klepnout na něj a vybrat možnost „Vymazat výchozí nastavení“. Při dalším pokusu o otevření obrázku nebo videa by se měl zobrazit výběr aplikace, kde můžete vybrat Harrix Gallery a nastavit ji jako výchozí aplikaci.</string>
+    <string name="exclude_folder_description">Tento výběr bude spolu s podsložkami vyloučen pouze z Harrix Gallery. Vyloučené složky můžete spravovat v Nastavení.</string>
+    <string name="excluded_activity_placeholder">Vyloučením složek se tyto složky spolu s podsložkami skryjí pouze v aplikaci Harrix Gallery, v ostatních aplikacích budou stále viditelné.
 \n
 \nPokud je chcete skrýt i z jiných aplikací, použijte funkci Skrýt.</string>
     <string name="wallpaper">Tapeta</string>
     <string name="interval">Interval</string>
-    <string name="faq_1_title">Jak mohu nastavit Fossify Gallery jako výchozí galerii zařízení?</string>
-    <string name="full_storage_permission_required">Galerie Fossify potřebuje plný přístup ke zobrazení všech vašich fotek a videí. Přejděte do Nastavení &gt; Oprávnění &gt; Fotky a videa &gt; Povolit vše.</string>
+    <string name="faq_1_title">Jak mohu nastavit Harrix Gallery jako výchozí galerii zařízení?</string>
+    <string name="full_storage_permission_required">Galerie Harrix potřebuje plný přístup ke zobrazení všech vašich fotek a videí. Přejděte do Nastavení &gt; Oprávnění &gt; Fotky a videa &gt; Povolit vše.</string>
     <string name="playback_speed">Rychlost přehrávání</string>
     <string name="failed_to_load_media">Nepodařilo se načíst média.</string>
     <string name="media_exceeds_device_capabilities">Média přesahují schopnosti zařízení.</string>
