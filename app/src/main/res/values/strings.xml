@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_launcher_name">Harrix Gallery</string>
+    <string name="panorama_not_available">Panorama viewer isn\'t available yet</string>
     <string name="clear_search">Clear search</string>
     <string name="edit">Edit</string>
     <string name="open_camera">Open camera</string>

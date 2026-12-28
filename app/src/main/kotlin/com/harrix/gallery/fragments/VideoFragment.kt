@@ -677,7 +677,9 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     }
 
     private fun openPanorama() {
-        TODO("Panorama is not yet implemented.")
+        binding.panoramaOutline.isClickable = false
+        binding.panoramaOutline.beGone()
+        context?.toast(R.string.panorama_not_available)
     }
 
     override fun fullscreenToggled(isFullscreen: Boolean) {

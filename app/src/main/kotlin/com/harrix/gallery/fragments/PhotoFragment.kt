@@ -772,7 +772,9 @@ class PhotoFragment : ViewPagerFragment() {
     private fun getFilePathToShow() = if (mMedium.isPortrait()) mCurrentPortraitPhotoPath else getPathToLoad(mMedium)
 
     private fun openPanorama() {
-        TODO("Panorama is not yet implemented.")
+        binding.panoramaOutline.isClickable = false
+        binding.panoramaOutline.beGone()
+        context?.toast(R.string.panorama_not_available)
     }
 
     private fun scheduleZoomableView() {
