@@ -22,6 +22,12 @@ native <methods>;
 
 # Reprint
 -keep class com.github.ajalt.reprint.module.** { *; }
+# Reprint's legacy Marshmallow module references FingerprintManager, which is no longer
+# present in the compile SDK 37 boot classpath. It is only loaded on API 26-27 devices.
+-dontwarn android.hardware.fingerprint.**
+
+# AndroidX Test's runner references Trace from the target process classpath.
+-keep class androidx.tracing.** { *; }
 
 # HarrixViewPager uses this framework method to finish a pending page settle so the
 # next touch can immediately reach the newly selected page.
