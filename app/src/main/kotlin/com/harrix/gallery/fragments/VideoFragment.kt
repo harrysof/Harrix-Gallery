@@ -10,6 +10,7 @@ import android.graphics.SurfaceTexture
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
@@ -103,6 +104,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         private const val TOUCH_HOLD_DURATION_MS = 500L
         private const val TOUCH_HOLD_SPEED_MULTIPLIER = 2.0f
         private const val TOUCH_SLOP_DIVIDER = 3
+        private const val SCRUB_SEEK_THROTTLE_MS = 70L
     }
 
     private var mIsFullscreen = false
@@ -124,6 +126,17 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     private var mExoPlayer: ExoPlayer? = null
     private var mVideoSize = Point(1, 1)
     private var mTimerHandler = Handler()
+
+    private var mScrubWasPlaying = false
+    private var mScrubLatestMs = 0L
+    private var mScrubSeekScheduled = false
+    private val mScrubHandler = Handler(Looper.getMainLooper())
+    private val mScrubSeekRunnable = Runnable {
+        mScrubSeekScheduled = false
+        val player = mExoPlayer ?: return@Runnable
+        player.setSeekParameters(SeekParameters.CLOSEST_SYNC)
+        player.seekTo(mScrubLatestMs)
+    }
 
     private var mStoredBottomActions = true
     private var mStoredRememberLastVideoPosition = false
@@ -419,6 +432,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
 
     override fun onDestroyView() {
         mTimerHandler.removeCallbacksAndMessages(null)
+        mScrubHandler.removeCallbacksAndMessages(null)
         if (mIsLongPressActive && ::binding.isInitialized) {
             stopHoldSpeedMultiplierGesture()
         }
@@ -761,14 +775,20 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
         if (fromUser) {
             val newPosition = progress.toLong()
-            if (mExoPlayer != null) {
+            val player = mExoPlayer
+            if (player != null) {
                 if (!mWasPlayerInited) {
                     mPositionWhenInit = newPosition
                 }
-                setPosition(newPosition)
-            }
-
-            if (mExoPlayer == null) {
+                val timeMs = newPosition.coerceIn(0L, player.duration.coerceAtLeast(0L))
+                mScrubLatestMs = timeMs
+                mCurrTimeView.text = timeMs.getFormattedDuration()
+                // Never queue seeks: schedule at most one nearest-keyframe seek for the latest value.
+                if (!mScrubSeekScheduled) {
+                    mScrubSeekScheduled = true
+                    mScrubHandler.postDelayed(mScrubSeekRunnable, SCRUB_SEEK_THROTTLE_MS)
+                }
+            } else {
                 mPositionAtPause = newPosition
                 playVideo()
             }
@@ -776,12 +796,16 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     }
 
     override fun onStartTrackingTouch(seekBar: SeekBar) {
-        if (mExoPlayer == null) {
+        val player = mExoPlayer
+        if (player == null) {
             return
         }
 
-        mExoPlayer!!.playWhenReady = false
         mIsDragged = true
+        mScrubLatestMs = seekBar.progress.toLong()
+        mScrubWasPlaying = mIsPlaying && player.playWhenReady
+        player.playWhenReady = false
+        player.setSeekParameters(SeekParameters.CLOSEST_SYNC)
     }
 
     override fun onStopTrackingTouch(seekBar: SeekBar) {
@@ -790,14 +814,24 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
             return
         }
 
-        if (mExoPlayer == null) {
+        val player = mExoPlayer
+        if (player == null) {
             return
         }
 
-        if (mIsPlaying) {
-            mExoPlayer!!.playWhenReady = true
-        }
+        mScrubHandler.removeCallbacks(mScrubSeekRunnable)
+        mScrubSeekScheduled = false
 
+        val target = mScrubLatestMs.coerceIn(0L, player.duration.coerceAtLeast(0L))
+        player.setSeekParameters(SeekParameters.EXACT)
+        player.seekTo(target)
+        mSeekBar.progress = target.toInt()
+        mCurrTimeView.text = target.getFormattedDuration()
+        mCurrTime = target
+        if (mScrubWasPlaying) {
+            player.playWhenReady = true
+        }
+        mScrubWasPlaying = false
         mIsDragged = false
     }
 

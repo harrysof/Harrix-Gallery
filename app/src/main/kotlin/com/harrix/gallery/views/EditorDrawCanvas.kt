@@ -136,6 +136,8 @@ class EditorDrawCanvas(context: Context, attrs: AttributeSet) : View(context, at
         return bitmap
     }
 
+    fun hasContent(): Boolean = mPaths.isNotEmpty()
+
     fun undo() {
         if (mPaths.isEmpty()) {
             return
@@ -143,6 +145,12 @@ class EditorDrawCanvas(context: Context, attrs: AttributeSet) : View(context, at
 
         val lastKey = mPaths.keys.lastOrNull()
         mPaths.remove(lastKey)
+        invalidate()
+    }
+
+    fun clear() {
+        mPaths.clear()
+        mPath.reset()
         invalidate()
     }
 }

@@ -13,7 +13,7 @@ class FiltersAdapter(val context: Context, val filterItems: ArrayList<FilterItem
     RecyclerView.Adapter<FiltersAdapter.ViewHolder>() {
 
     private var currentSelection = filterItems.first()
-    private var strokeBackground = context.resources.getDrawable(R.drawable.stroke_background)
+    private var strokeBackground = context.resources.getDrawable(R.drawable.bg_filter_thumb_selected)
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         holder.bindView(filterItems[position])
@@ -27,6 +27,11 @@ class FiltersAdapter(val context: Context, val filterItems: ArrayList<FilterItem
     override fun getItemCount() = filterItems.size
 
     fun getCurrentFilter() = currentSelection
+
+    /** Selects a filter programmatically (used by the editor's Revert action). */
+    fun selectFilter(position: Int) {
+        setCurrentFilter(position)
+    }
 
     private fun setCurrentFilter(position: Int) {
         val filterItem = filterItems.getOrNull(position) ?: return

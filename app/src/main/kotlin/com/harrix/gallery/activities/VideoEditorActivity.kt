@@ -56,6 +56,7 @@ import com.harrix.gallery.helpers.VideoThumbnailLoader
 import com.harrix.gallery.helpers.calculateCropBounds
 import com.harrix.gallery.helpers.readVideoFileInfo
 import com.harrix.gallery.helpers.rotatedBoundingSize
+import com.harrix.gallery.views.TrimTimelineView
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
@@ -72,6 +73,7 @@ class VideoEditorActivity : SimpleActivity() {
         private const val THUMBNAIL_COUNT = 14
         private const val MIN_SEGMENT_US = 200_000L
         private const val TICK_INTERVAL_MS = 40L
+        private const val SCRUB_SEEK_THROTTLE_MS = 70L
         private const val RATIO_FREE = 100
         private const val RATIO_ORIGINAL = 101
         private const val RATIO_1_1 = 102
@@ -127,6 +129,17 @@ class VideoEditorActivity : SimpleActivity() {
     private var isExporting = false
     private var resumeAfterExportUs = 0L
     private var exportDialog: AlertDialog? = null
+
+    private var pendingScrubSeekUs = -1L
+    private var scrubSeekScheduled = false
+    private val scrubSeekRunnable = Runnable {
+        scrubSeekScheduled = false
+        val target = pendingScrubSeekUs
+        pendingScrubSeekUs = -1L
+        if (target >= 0L) {
+            seekTo(target, exact = false)
+        }
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
@@ -268,12 +281,14 @@ class VideoEditorActivity : SimpleActivity() {
         binding.editorTimeline.onScrub = { timeUs, dragging ->
             if (dragging) {
                 beginScrub()
-                seekTo(timeUs, exact = false)
+                updatePlayhead(timeUs)
+                scheduleScrubSeek(timeUs)
             } else {
                 updatePlayhead(timeUs)
             }
         }
         binding.editorTimeline.onScrubFinished = { timeUs ->
+            cancelScheduledScrubSeek()
             seekTo(timeUs, exact = true)
             endScrub()
         }
@@ -282,18 +297,24 @@ class VideoEditorActivity : SimpleActivity() {
             val edge = if (startUs != lastTrimStartUs) startUs else endUs
             lastTrimStartUs = startUs
             lastTrimEndUs = endUs
-            beginScrub()
-            seekTo(edge, exact = finished)
             if (finished) {
+                cancelScheduledScrubSeek()
+                beginScrub()
+                seekTo(edge, exact = true)
                 endScrub()
                 refreshTimelineAndSegments()
             } else {
-                binding.editorTimeline.playheadUs = playheadUs
+                beginScrub()
+                updatePlayhead(edge)
+                scheduleScrubSeek(edge)
                 updateTopBarState()
             }
         }
         binding.editorTimeline.onSegmentSelected = { index ->
             selectSegment(index, seek = true)
+        }
+        binding.editorTimeline.onZoomWindowChanged = { startUs, endUs ->
+            loadPrecisionThumbnails(startUs, endUs)
         }
 
         binding.editorCropSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -441,6 +462,35 @@ class VideoEditorActivity : SimpleActivity() {
                 binding.editorTimeline.thumbnails = thumbnails.toList()
             }
         }
+    }
+
+    private fun loadPrecisionThumbnails(startUs: Long, endUs: Long) {
+        val info = videoInfo ?: return
+        if (endUs <= startUs) return
+        thumbnailLoader.loadRange(
+            sourcePath,
+            info.rotationDegrees,
+            startUs,
+            endUs,
+            TrimTimelineView.ZOOM_FRAME_COUNT,
+        ) { index, bitmap ->
+            if (isFinishing || isDestroyed) return@loadRange
+            binding.editorTimeline.setPrecisionThumbnail(startUs, endUs, index, bitmap)
+        }
+    }
+
+    private fun scheduleScrubSeek(timeUs: Long) {
+        pendingScrubSeekUs = timeUs
+        if (!scrubSeekScheduled) {
+            scrubSeekScheduled = true
+            handler.postDelayed(scrubSeekRunnable, SCRUB_SEEK_THROTTLE_MS)
+        }
+    }
+
+    private fun cancelScheduledScrubSeek() {
+        handler.removeCallbacks(scrubSeekRunnable)
+        scrubSeekScheduled = false
+        pendingScrubSeekUs = -1L
     }
 
     private fun tick() {
@@ -1244,6 +1294,7 @@ class VideoEditorActivity : SimpleActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        cancelScheduledScrubSeek()
         handler.removeCallbacksAndMessages(null)
         if (::thumbnailLoader.isInitialized) {
             thumbnailLoader.shutdown()

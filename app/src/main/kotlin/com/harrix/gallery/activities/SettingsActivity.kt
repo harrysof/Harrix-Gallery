@@ -967,6 +967,9 @@ class SettingsActivity : SimpleActivity() {
                 config.hiddenViewerMenuItems = it
             }
         }
+        binding.settingsManageSelectionToolbarHolder.setOnClickListener {
+            ManageSelectionToolbarDialog(this).show()
+        }
     }
 
     private fun showMenuVisibilityDialog(

@@ -64,6 +64,7 @@ import org.fossify.commons.interfaces.StartReorderDragListener
 import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.views.MyRecyclerView
 import com.harrix.gallery.R
+import com.harrix.gallery.dialogs.BatchRenameDialog
 import com.harrix.gallery.activities.MediaActivity
 import com.harrix.gallery.databinding.DirectoryItemGridRoundedCornersBinding
 import com.harrix.gallery.databinding.DirectoryItemGridSquareBinding
@@ -95,6 +96,7 @@ import com.harrix.gallery.helpers.LOCATION_INTERNAL
 import com.harrix.gallery.helpers.LOCATION_SD
 import com.harrix.gallery.helpers.PATH
 import com.harrix.gallery.helpers.RECYCLE_BIN
+import com.harrix.gallery.helpers.SelectionAdapterActions
 import com.harrix.gallery.helpers.setSelectionCheckVisible
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_BIG
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_NONE
@@ -120,7 +122,7 @@ class DirectoryAdapter(
     itemClick: (Any) -> Unit
 ) :
     MyRecyclerViewAdapter(activity, recyclerView, itemClick), ItemTouchHelperContract,
-    RecyclerViewFastScroller.OnPopupTextUpdate {
+    RecyclerViewFastScroller.OnPopupTextUpdate, SelectionAdapterActions {
 
     private val config = activity.config
     private val isListViewType = config.viewTypeFolders == VIEW_TYPE_LIST
@@ -258,6 +260,22 @@ class DirectoryAdapter(
         isDragAndDropping = false
     }
 
+    override fun selectionCount() = selectedKeys.size
+
+    override fun selectionTotalCount() = getSelectableItemCount()
+
+    override fun toggleSelectAllSelection() {
+        if (selectedKeys.size >= getSelectableItemCount()) {
+            finishActMode()
+        } else {
+            selectAll()
+        }
+    }
+
+    override fun finishSelection() = finishActMode()
+
+    override fun performSelectionAction(itemId: Int) = actionItemPressed(itemId)
+
     override fun onViewRecycled(holder: ViewHolder) {
         super.onViewRecycled(holder)
         if (!activity.isDestroyed) {
@@ -352,9 +370,9 @@ class DirectoryAdapter(
             }
         } else {
             val paths = getSelectedPaths().filter { !activity.isAStorageRootFolder(it) && !config.isFolderProtected(it) } as ArrayList<String>
-            RenameItemsDialog(activity, paths) {
+            BatchRenameDialog(activity, paths) {
                 listener?.refreshItems()
-            }
+            }.show()
         }
     }
 
@@ -690,7 +708,7 @@ class DirectoryAdapter(
                 }
 
                 val fileDirItem = getFirstSelectedItem() ?: return
-                val baseString = if (!config.useRecycleBin || config.tempSkipRecycleBin || (isOneItemSelected() && fileDirItem.areFavorites())) {
+                val baseString = if (!config.useRecycleBin || (isOneItemSelected() && fileDirItem.areFavorites())) {
                     org.fossify.commons.R.string.deletion_confirmation
                 } else {
                     org.fossify.commons.R.string.move_to_recycle_bin_confirmation

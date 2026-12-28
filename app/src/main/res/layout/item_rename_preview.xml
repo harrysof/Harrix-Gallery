@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/rename_preview_original"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:fontFamily="@font/manrope_regular"
+            android:maxLines="1"
+            android:textSize="11.5sp"
+            tools:text="IMG_20261224_183012.jpg" />
+
+        <TextView
+            android:id="@+id/rename_preview_new"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:fontFamily="@font/manrope_medium"
+            android:maxLines="1"
+            android:textSize="13.5sp"
+            tools:text="Holiday_2026-12-24_001.jpg" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rename_preview_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:fontFamily="@font/manrope_medium"
+        android:maxWidth="110dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="11sp"
+        android:visibility="gone"
+        tools:text="Forbidden characters"
+        tools:visibility="visible" />
+
+</LinearLayout>

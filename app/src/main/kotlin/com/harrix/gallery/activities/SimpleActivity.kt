@@ -24,6 +24,27 @@ open class SimpleActivity : BaseSimpleActivity() {
     private var dialog: AlertDialog? = null
     private var bypassingUpstreamPackageCheck = false
 
+    /**
+     * Lets selection-capable screens replace the framework contextual action bar with the
+     * custom in-app selection header + bottom action bar. Returning null keeps the default
+     * platform action mode (for example text selection in search fields).
+     */
+    open fun onCreateSelectionActionMode(callback: android.view.ActionMode.Callback): android.view.ActionMode? = null
+
+    override fun startActionMode(callback: android.view.ActionMode.Callback?): android.view.ActionMode? {
+        if (callback is org.fossify.commons.interfaces.MyActionModeCallback) {
+            onCreateSelectionActionMode(callback)?.let { return it }
+        }
+        return super.startActionMode(callback)
+    }
+
+    override fun startActionMode(callback: android.view.ActionMode.Callback?, type: Int): android.view.ActionMode? {
+        if (callback is org.fossify.commons.interfaces.MyActionModeCallback) {
+            onCreateSelectionActionMode(callback)?.let { return it }
+        }
+        return super.startActionMode(callback, type)
+    }
+
     // Commons randomly shows a Fossify "fake version" dialog for any package that does
     // not start with "org.fossify.". Present that namespace only while its onCreate runs.
     override fun getPackageName(): String {

@@ -59,6 +59,8 @@ import com.harrix.gallery.adapters.MediaAdapter
 import com.harrix.gallery.asynctasks.GetMediaAsynctask
 import com.harrix.gallery.databases.GalleryDatabase
 import com.harrix.gallery.databinding.ActivityMediaBinding
+import com.harrix.gallery.helpers.SelectionBarController
+import com.harrix.gallery.helpers.SelectionKind
 import com.harrix.gallery.dialogs.ChangeGroupingDialog
 import com.harrix.gallery.dialogs.ChangeSortingDialog
 import com.harrix.gallery.dialogs.ChangeViewTypeDialog
@@ -149,7 +151,20 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     private var mStoredPrimaryColor = 0
     private var mStoredThumbnailSpacing = 0
 
+    private var mSelectionBar: SelectionBarController? = null
     private val binding by viewBinding(ActivityMediaBinding::inflate)
+
+    override fun onCreateSelectionActionMode(callback: android.view.ActionMode.Callback): android.view.ActionMode? {
+        val adapter = getMediaAdapter() ?: return null
+        val controller = mSelectionBar ?: SelectionBarController(
+            activity = this,
+            coordinator = binding.root,
+            topBar = binding.mediaMenu,
+            recycler = binding.mediaGrid,
+            kind = SelectionKind.MEDIA,
+        ).also { mSelectionBar = it }
+        return controller.startActionMode(callback, adapter)
+    }
 
     companion object {
         var mMedia = ArrayList<ThumbnailItem>()
@@ -285,11 +300,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     override fun onStop() {
         super.onStop()
 
-        if (config.temporarilyShowHidden || config.tempSkipDeleteConfirmation) {
+        if (config.temporarilyShowHidden) {
             mTempShowHiddenHandler.postDelayed({
                 config.temporarilyShowHidden = false
-                config.tempSkipDeleteConfirmation = false
-                config.tempSkipRecycleBin = false
             }, SHOW_TEMP_HIDDEN_DURATION)
         } else {
             mTempShowHiddenHandler.removeCallbacksAndMessages(null)
@@ -298,10 +311,10 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        mSelectionBar?.release()
+        mSelectionBar = null
         if (config.showAll && !isChangingConfigurations) {
             config.temporarilyShowHidden = false
-            config.tempSkipDeleteConfirmation = false
-            config.tempSkipRecycleBin = false
             unregisterFileUpdateListener()
             GalleryDatabase.destroyInstance()
         }
@@ -310,6 +323,10 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     }
 
     override fun onBackPressedCompat(): Boolean {
+        if (mSelectionBar?.isActive == true) {
+            getMediaAdapter()?.finishActMode()
+            return true
+        }
         return if (binding.mediaMenu.isSearchOpen) {
             binding.mediaMenu.closeSearch()
             true
@@ -418,6 +435,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
     private fun updateMenuColors() {
         binding.mediaMenu.updateColors()
+        mSelectionBar?.updateColors()
     }
 
     private fun storeStateVariables() {

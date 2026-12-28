@@ -401,14 +401,6 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getString(LAST_FILEPICKER_PATH, "")!!
         set(lastFilepickerPath) = prefs.edit().putString(LAST_FILEPICKER_PATH, lastFilepickerPath).apply()
 
-    var tempSkipDeleteConfirmation: Boolean
-        get() = prefs.getBoolean(TEMP_SKIP_DELETE_CONFIRMATION, false)
-        set(tempSkipDeleteConfirmation) = prefs.edit().putBoolean(TEMP_SKIP_DELETE_CONFIRMATION, tempSkipDeleteConfirmation).apply()
-
-    var tempSkipRecycleBin: Boolean
-        get() = prefs.getBoolean(TEMP_SKIP_RECYCLE_BIN, false)
-        set(tempSkipRecycleBin) = prefs.edit().putBoolean(TEMP_SKIP_RECYCLE_BIN, tempSkipRecycleBin).apply()
-
     var wereFavoritesPinned: Boolean
         get() = prefs.getBoolean(WERE_FAVORITES_PINNED, false)
         set(wereFavoritesPinned) = prefs.edit().putBoolean(WERE_FAVORITES_PINNED, wereFavoritesPinned).apply()
@@ -639,5 +631,13 @@ class Config(context: Context) : BaseConfig(context) {
     var hiddenViewerMenuItems: Set<String>
         get() = prefs.getStringSet(HIDDEN_VIEWER_MENU_ITEMS, emptySet()) ?: emptySet()
         set(value) = prefs.edit().remove(HIDDEN_VIEWER_MENU_ITEMS).putStringSet(HIDDEN_VIEWER_MENU_ITEMS, value).apply()
+
+    var selectionMediaActions: Set<String>
+        get() = prefs.getStringSet(SELECTION_MEDIA_ACTIONS, null) ?: DEFAULT_SELECTION_MEDIA_ACTIONS
+        set(value) = prefs.edit().remove(SELECTION_MEDIA_ACTIONS).putStringSet(SELECTION_MEDIA_ACTIONS, value).apply()
+
+    var selectionFolderActions: Set<String>
+        get() = prefs.getStringSet(SELECTION_FOLDER_ACTIONS, null) ?: DEFAULT_SELECTION_FOLDER_ACTIONS
+        set(value) = prefs.edit().remove(SELECTION_FOLDER_ACTIONS).putStringSet(SELECTION_FOLDER_ACTIONS, value).apply()
 
 }

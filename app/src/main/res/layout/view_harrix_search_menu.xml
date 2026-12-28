@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -79,6 +80,58 @@
                     android:visibility="gone" />
 
             </FrameLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/selection_header"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/selection_close"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/hx_ripple_circle"
+                android:contentDescription="@string/close"
+                android:padding="11dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_cross_vector"
+                android:tint="?attr/colorControlNormal" />
+
+            <TextView
+                android:id="@+id/selection_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/manrope_bold"
+                android:letterSpacing="-0.02"
+                android:maxLines="1"
+                android:textColor="?attr/colorControlNormal"
+                android:textSize="25sp"
+                tools:text="3 selected" />
+
+            <TextView
+                android:id="@+id/selection_select_all"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/hx_ripple_circle"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/manrope_semibold"
+                android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="@string/selection_select_all"
+                android:textColor="?attr/colorControlNormal"
+                android:textSize="13sp" />
 
         </LinearLayout>
 

@@ -80,6 +80,8 @@ import com.harrix.gallery.R
 import com.harrix.gallery.adapters.DirectoryAdapter
 import com.harrix.gallery.databases.GalleryDatabase
 import com.harrix.gallery.databinding.ActivityMainBinding
+import com.harrix.gallery.helpers.SelectionBarController
+import com.harrix.gallery.helpers.SelectionKind
 import com.harrix.gallery.dialogs.ChangeSortingDialog
 import com.harrix.gallery.dialogs.ChangeViewTypeDialog
 import com.harrix.gallery.dialogs.FilterMediaDialog
@@ -196,7 +198,20 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private var mStoredTextColor = 0
     private var mStoredPrimaryColor = 0
     private var mStoredStyleString = ""
+    private var mSelectionBar: SelectionBarController? = null
     private val binding by viewBinding(ActivityMainBinding::inflate)
+
+    override fun onCreateSelectionActionMode(callback: android.view.ActionMode.Callback): android.view.ActionMode? {
+        val adapter = getRecyclerAdapter() ?: return null
+        val controller = mSelectionBar ?: SelectionBarController(
+            activity = this,
+            coordinator = binding.root,
+            topBar = binding.mainMenu,
+            recycler = binding.directoriesGrid,
+            kind = SelectionKind.FOLDERS,
+        ).also { mSelectionBar = it }
+        return controller.startActionMode(callback, adapter)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -207,8 +222,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         if (savedInstanceState == null) {
             config.temporarilyShowHidden = false
             config.temporarilyShowExcluded = false
-            config.tempSkipDeleteConfirmation = false
-            config.tempSkipRecycleBin = false
             removeTempFolder()
             checkRecycleBinItems()
             startNewPhotoFetcher()
@@ -363,12 +376,10 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onStop() {
         super.onStop()
 
-        if (config.temporarilyShowHidden || config.tempSkipDeleteConfirmation || config.temporarilyShowExcluded) {
+        if (config.temporarilyShowHidden || config.temporarilyShowExcluded) {
             mTempShowHiddenHandler.postDelayed({
                 config.temporarilyShowHidden = false
                 config.temporarilyShowExcluded = false
-                config.tempSkipDeleteConfirmation = false
-                config.tempSkipRecycleBin = false
             }, SHOW_TEMP_HIDDEN_DURATION)
         } else {
             mTempShowHiddenHandler.removeCallbacksAndMessages(null)
@@ -377,11 +388,11 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        mSelectionBar?.release()
+        mSelectionBar = null
         if (!isChangingConfigurations) {
             config.temporarilyShowHidden = false
             config.temporarilyShowExcluded = false
-            config.tempSkipDeleteConfirmation = false
-            config.tempSkipRecycleBin = false
             mTempShowHiddenHandler.removeCallbacksAndMessages(null)
             removeTempFolder()
             unregisterFileUpdateListener()
@@ -394,6 +405,10 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     }
 
     override fun onBackPressedCompat(): Boolean {
+        if (mSelectionBar?.isActive == true) {
+            getRecyclerAdapter()?.finishActMode()
+            return true
+        }
         return if (binding.mainMenu.isSearchOpen) {
             binding.mainMenu.closeSearch()
             true
@@ -518,6 +533,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
     private fun updateMenuColors() {
         binding.mainMenu.updateColors()
+        mSelectionBar?.updateColors()
     }
 
     private fun getRecyclerAdapter() = binding.directoriesGrid.adapter as? DirectoryAdapter
@@ -758,7 +774,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             }
 
             else -> {
-                val baseString = if (config.useRecycleBin && !config.tempSkipRecycleBin) {
+                val baseString = if (config.useRecycleBin) {
                     org.fossify.commons.R.plurals.moving_items_into_bin
                 } else {
                     org.fossify.commons.R.plurals.delete_items
@@ -788,7 +804,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             }?.mapTo(itemsToDelete) { it.toFileDirItem(applicationContext) }
         }
 
-        if (config.useRecycleBin && !config.tempSkipRecycleBin) {
+        if (config.useRecycleBin) {
             val pathsToDelete = ArrayList<String>()
             itemsToDelete.mapTo(pathsToDelete) { it.path }
 

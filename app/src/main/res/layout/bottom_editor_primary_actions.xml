@@ -1,61 +1,136 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottom_editor_primary_actions_wrapper"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:minHeight="@dimen/bottom_actions_height">
+    android:layout_height="68dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
 
-    <ImageView
-        android:id="@+id/bottom_primary_filter"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/filter"
-        android:padding="12dp"
-        android:src="@drawable/ic_photo_filter_vector"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/bottom_primary_crop_rotate"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+    <LinearLayout
+        android:id="@+id/bottom_primary_filter_item"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/bg_selection_action_ripple"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
 
-    <ImageView
-        android:id="@+id/bottom_primary_crop_rotate"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/transform"
-        android:padding="12dp"
-        android:src="@drawable/ic_crop_rotate_vector"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/bottom_primary_draw"
-        app:layout_constraintStart_toEndOf="@+id/bottom_primary_filter"
-        app:layout_constraintTop_toTopOf="parent" />
+        <ImageView
+            android:id="@+id/bottom_primary_filter"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@string/filter"
+            android:src="@drawable/ic_photo_filter_vector"
+            app:tint="@color/atelier_mist" />
 
-    <ImageView
-        android:id="@+id/bottom_primary_draw"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/draw"
-        android:padding="12dp"
-        android:src="@drawable/ic_draw_vector"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/bottom_primary_layers"
-        app:layout_constraintStart_toEndOf="@+id/bottom_primary_crop_rotate"
-        app:layout_constraintTop_toTopOf="parent" />
+        <TextView
+            android:id="@+id/bottom_primary_filter_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/manrope_medium"
+            android:text="@string/filter"
+            android:textColor="@color/atelier_mist"
+            android:textSize="11sp" />
 
-    <ImageView
-        android:id="@+id/bottom_primary_layers"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/layers"
-        android:padding="12dp"
-        android:src="@drawable/ic_layers_vector"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/bottom_primary_draw"
-        app:layout_constraintTop_toTopOf="parent" />
+    </LinearLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <LinearLayout
+        android:id="@+id/bottom_primary_crop_rotate_item"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/bg_selection_action_ripple"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/bottom_primary_crop_rotate"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@string/transform"
+            android:src="@drawable/ic_crop_rotate_vector"
+            app:tint="@color/atelier_mist" />
+
+        <TextView
+            android:id="@+id/bottom_primary_crop_rotate_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/manrope_medium"
+            android:text="@string/transform"
+            android:textColor="@color/atelier_mist"
+            android:textSize="11sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bottom_primary_draw_item"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/bg_selection_action_ripple"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/bottom_primary_draw"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@string/draw"
+            android:src="@drawable/ic_draw_vector"
+            app:tint="@color/atelier_mist" />
+
+        <TextView
+            android:id="@+id/bottom_primary_draw_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/manrope_medium"
+            android:text="@string/draw"
+            android:textColor="@color/atelier_mist"
+            android:textSize="11sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bottom_primary_layers_item"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/bg_selection_action_ripple"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/bottom_primary_layers"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@string/layers"
+            android:src="@drawable/ic_layers_vector"
+            app:tint="@color/atelier_mist" />
+
+        <TextView
+            android:id="@+id/bottom_primary_layers_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/manrope_medium"
+            android:text="@string/layers"
+            android:textColor="@color/atelier_mist"
+            android:textSize="11sp" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -180,9 +180,12 @@ fun TextView.applyVideoSpeedButtonMode(screenshotMode: Boolean, speed: Float, is
     }
     val drawable = AppCompatResources.getDrawable(context, drawableRes)
     setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null)
-    text = if (screenshotMode) {
-        context.getString(R.string.screenshot)
+    if (screenshotMode) {
+        // The screenshot action is icon-only and fully described for TalkBack.
+        text = ""
+        contentDescription = context.getString(R.string.screenshot)
     } else {
-        "${DecimalFormat("#.##").format(speed)}x"
+        text = "${DecimalFormat("#.##").format(speed)}x"
+        contentDescription = context.getString(R.string.playback_speed)
     }
 }

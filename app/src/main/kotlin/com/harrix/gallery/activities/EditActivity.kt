@@ -1,6 +1,7 @@
 package com.harrix.gallery.activities
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Point
@@ -9,11 +10,16 @@ import android.os.Bundle
 import android.os.Handler
 import android.provider.MediaStore
 import android.util.Log
+import android.view.View
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.scale
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
@@ -24,7 +30,6 @@ import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.Target
-import com.canhub.cropper.CropImageView
 import com.zomato.photofilters.FilterPack
 import com.zomato.photofilters.imageprocessors.Filter
 import org.fossify.commons.dialogs.ColorPickerDialog
@@ -37,9 +42,6 @@ import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getCompressionFormat
 import org.fossify.commons.extensions.getFileOutputStream
 import org.fossify.commons.extensions.getFilenameFromPath
-import org.fossify.commons.extensions.getProperBackgroundColor
-import org.fossify.commons.extensions.getProperPrimaryColor
-import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.getRealPathFromURI
 import org.fossify.commons.extensions.isGone
 import org.fossify.commons.extensions.isPathOnOTG
@@ -51,7 +53,6 @@ import org.fossify.commons.extensions.sharePathIntent
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.viewBinding
-import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.REAL_FILE_PATH
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.FileDirItem
@@ -82,7 +83,6 @@ import com.harrix.gallery.helpers.ASPECT_RATIO_SIXTEEN_NINE
 import com.harrix.gallery.helpers.ColorModeHelper
 import com.harrix.gallery.helpers.FilterThumbnailsManager
 import com.harrix.gallery.helpers.applyPressScale
-import com.harrix.gallery.helpers.swapIcon
 import com.harrix.gallery.helpers.LayerImageLoader
 import com.harrix.gallery.helpers.getPermissionToRequest
 import com.harrix.gallery.models.FilterItem
@@ -90,9 +90,12 @@ import com.harrix.gallery.views.EditorLayersView
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
-class EditActivity : BaseCropActivity() {
+class EditActivity : SimpleActivity() {
     companion object {
         init {
             System.loadLibrary("NativeImageProcessor")
@@ -148,24 +151,20 @@ class EditActivity : BaseCropActivity() {
     }
 
     private var overwriteRequested = false
+    private var cropSourceBitmap: Bitmap? = null
+    private var cropImageLoading = false
 
-    override val cropImageView: CropImageView
-        get() = binding.cropImageView
+    private val studioAccentColor by lazy { ContextCompat.getColor(this, R.color.video_editor_accent) }
+    private val studioTextColor by lazy { ContextCompat.getColor(this, R.color.video_editor_text) }
+    private val studioBackgroundColor by lazy { ContextCompat.getColor(this, R.color.video_editor_background) }
+    private val studioMistColor by lazy { ContextCompat.getColor(this, R.color.atelier_mist) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         isCropIntent = intent.extras?.get(CROP) == "true"
-        setupEdgeToEdge(
-            padBottomSystem = listOf(
-                if (isCropIntent) {
-                    binding.bottomEditorCropRotateActions.root
-                } else {
-                    binding.bottomEditorPrimaryActions.root
-                }
-            )
-        )
-
+        setupStudioWindow()
+        setupCropViewCallbacks()
         setupOptionsMenu()
         handlePermission(getPermissionToRequest()) {
             if (!it) {
@@ -179,8 +178,12 @@ class EditActivity : BaseCropActivity() {
     override fun onResume() {
         super.onResume()
         isEditingWithThirdParty = false
-        binding.bottomEditorDrawActions.bottomDrawWidth.setColors(getProperTextColor(), getProperPrimaryColor(), getProperBackgroundColor())
-        setupTopAppBar(binding.editorAppbar, NavigationIcon.Arrow)
+        binding.bottomEditorDrawActions.bottomDrawWidth.setColors(
+            studioTextColor,
+            studioAccentColor,
+            ContextCompat.getColor(this, R.color.atelier_surface_high)
+        )
+        updateRevertButton()
     }
 
     override fun onStop() {
@@ -190,8 +193,54 @@ class EditActivity : BaseCropActivity() {
         }
     }
 
+    private fun setupStudioWindow() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.statusBars())
+        ViewCompat.setOnApplyWindowInsetsListener(binding.editorRoot) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+    }
+
+    private fun setupCropViewCallbacks() {
+        binding.editorCropView.onCropStateChanged = {
+            updateCropUiState()
+            updateRevertButton()
+        }
+    }
+
     private fun setupOptionsMenu() {
-        binding.editorToolbar.setOnMenuItemClickListener { menuItem ->
+        binding.editorBack.setOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+        binding.editorSave.setOnClickListener {
+            startSaveFlow(overwrite = false)
+        }
+        binding.editorRevert.setOnClickListener {
+            revertCurrentTool()
+        }
+        binding.editorOverflow.setOnClickListener {
+            showOverflowMenu()
+        }
+    }
+
+    private fun showOverflowMenu() {
+        val popup = androidx.appcompat.widget.PopupMenu(this, binding.editorOverflow)
+        popup.menuInflater.inflate(R.menu.menu_editor, popup.menu)
+        popup.menu.findItem(R.id.save_as)?.isVisible = false
+        if (isCropIntent) {
+            popup.menu.findItem(R.id.overwrite_original)?.isVisible = false
+        }
+        popup.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.save_as -> startSaveFlow(overwrite = false)
                 R.id.overwrite_original -> startSaveFlow(overwrite = true)
@@ -199,8 +248,9 @@ class EditActivity : BaseCropActivity() {
                 R.id.share -> shareImage()
                 else -> return@setOnMenuItemClickListener false
             }
-            return@setOnMenuItemClickListener true
+            true
         }
+        popup.show()
     }
 
     private fun initEditActivity() {
@@ -240,14 +290,7 @@ class EditActivity : BaseCropActivity() {
 
         if (isCropIntent) {
             binding.bottomEditorPrimaryActions.root.beGone()
-
-            val params = binding.bottomEditorCropRotateActions.root.layoutParams as? ConstraintLayout.LayoutParams
-            if (params != null) {
-                params.bottomToBottom = binding.activityEditHolder.id
-                binding.bottomEditorCropRotateActions.root.layoutParams = params
-            }
-
-            binding.editorToolbar.menu.findItem(R.id.overwrite_original).isVisible = false
+            binding.editorToolRailDivider.beGone()
         }
 
         loadDefaultImageView()
@@ -264,21 +307,28 @@ class EditActivity : BaseCropActivity() {
 
             lastOtherAspectRatio = Pair(config.lastEditorCropOtherAspectRatioX, config.lastEditorCropOtherAspectRatioY)
         }
-        updateAspectRatio(config.lastEditorCropAspectRatio)
-        binding.cropImageView.guidelines = CropImageView.Guidelines.ON
-        binding.bottomAspectRatios.root.beVisible()
+        if (isCropIntent && shouldCropSquare()) {
+            currAspectRatio = ASPECT_RATIO_ONE_ONE
+            updateAspectRatioButtons()
+            binding.bottomEditorCropRotateActions.bottomAspectRatio.beGone()
+        } else {
+            updateAspectRatio(config.lastEditorCropAspectRatio)
+        }
+        updateCropRotateActionButtons()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         layersDialog?.dismiss()
         binding.editorLayersView.clear()
+        binding.editorCropView.setImageBitmap(null)
+        cropSourceBitmap = null
         ColorModeHelper.resetColorMode(this)
     }
 
     private fun loadDefaultImageView() {
         binding.defaultImageView.beVisible()
-        binding.cropImageView.beGone()
+        binding.editorCropView.beGone()
         binding.editorDrawCanvas.beGone()
         binding.editorLayersView.beGone()
 
@@ -312,7 +362,7 @@ class EditActivity : BaseCropActivity() {
                     ColorModeHelper.setColorModeForImage(this@EditActivity, bitmap, config.ultraHdrRendering)
                     val currentFilter = getFiltersAdapter()?.getCurrentFilter()
                     if (filterInitialBitmap == null) {
-                        loadCropImageView()
+                        loadCropView()
                         bottomCropRotateClicked()
                     }
 
@@ -334,36 +384,56 @@ class EditActivity : BaseCropActivity() {
                         }
                     }
 
-                    if (isCropIntent) {
-                        binding.bottomEditorPrimaryActions.bottomPrimaryFilter.beGone()
-                        binding.bottomEditorPrimaryActions.bottomPrimaryDraw.beGone()
-                    }
-
                     return false
                 }
             }).into(binding.defaultImageView)
     }
 
-    private fun loadCropImageView() {
+    private fun loadCropView() {
         binding.defaultImageView.beGone()
         binding.editorDrawCanvas.beGone()
         binding.editorLayersView.beGone()
-        binding.cropImageView.apply {
-            beVisible()
-            setImageUriAsync(uri)
-            guidelines = CropImageView.Guidelines.ON
+        binding.editorCropView.beVisible()
 
-            if (isCropIntent && shouldCropSquare()) {
-                currAspectRatio = ASPECT_RATIO_ONE_ONE
-                setFixedAspectRatio(true)
-                binding.bottomEditorCropRotateActions.bottomAspectRatio.beGone()
+        val existing = cropSourceBitmap
+        if (existing != null) {
+            if (!binding.editorCropView.hasImage()) {
+                binding.editorCropView.setImageBitmap(existing)
+                applyAspectRatioToCropView()
+            }
+            updateCropUiState()
+            return
+        }
+        if (cropImageLoading) return
+        cropImageLoading = true
+        binding.editorBusy.beVisible()
+        ensureBackgroundThread {
+            val bitmap = try {
+                getOriginalBitmap()
+            } catch (e: OutOfMemoryError) {
+                null
+            } catch (e: Exception) {
+                null
+            }
+            runOnUiThread {
+                cropImageLoading = false
+                binding.editorBusy.beGone()
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (bitmap == null) {
+                    toast(org.fossify.commons.R.string.unknown_error_occurred)
+                    return@runOnUiThread
+                }
+                cropSourceBitmap = bitmap
+                binding.editorCropView.setImageBitmap(bitmap)
+                applyAspectRatioToCropView()
+                updateCropUiState()
             }
         }
     }
 
     private fun loadDrawCanvas() {
         binding.defaultImageView.beGone()
-        binding.cropImageView.beGone()
+        binding.editorCropView.beGone()
         binding.editorLayersView.beGone()
         binding.editorDrawCanvas.beVisible()
 
@@ -399,7 +469,6 @@ class EditActivity : BaseCropActivity() {
                     updateBackgroundBitmap(bitmap)
                     layoutParams.width = bitmap.width
                     layoutParams.height = bitmap.height
-                    y = (height - bitmap.height) / 2f
                     requestLayout()
                 }
             }
@@ -417,9 +486,38 @@ class EditActivity : BaseCropActivity() {
         setOldExif()
         when {
             binding.editorLayersView.isVisible() -> saveLayersImage()
-            binding.cropImageView.isVisible() -> cropImage()
+            binding.editorCropView.isVisible() -> cropImage()
             binding.editorDrawCanvas.isVisible() -> saveDrawnImage()
             else -> saveFilteredImage(overwrite)
+        }
+    }
+
+    private fun cropImage() {
+        if (!binding.editorCropView.hasImage()) {
+            onImageCropped(null, Exception(getString(R.string.image_editing_failed)))
+            return
+        }
+        binding.editorCropView.stopAnimations()
+        binding.editorCropView.isEnabled = false
+        binding.editorBusy.beVisible()
+        ensureBackgroundThread {
+            val result = try {
+                binding.editorCropView.getCroppedBitmap()
+            } catch (e: OutOfMemoryError) {
+                null
+            } catch (e: Exception) {
+                null
+            }
+            runOnUiThread {
+                binding.editorCropView.isEnabled = true
+                binding.editorBusy.beGone()
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (result == null) {
+                    onImageCropped(null, Exception(getString(R.string.image_editing_failed)))
+                } else {
+                    onImageCropped(result, null)
+                }
+            }
         }
     }
 
@@ -430,7 +528,7 @@ class EditActivity : BaseCropActivity() {
         )
     }
 
-    override fun onImageCropped(bitmap: Bitmap?, error: Exception?) {
+    private fun onImageCropped(bitmap: Bitmap?, error: Exception?) {
         if (isFinishing || isDestroyed) return
         if (error != null || bitmap == null) {
             toast("${getString(R.string.image_editing_failed)}: ${error?.message}")
@@ -464,9 +562,13 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun getOriginalBitmap(): Bitmap {
+        val options = RequestOptions()
+            .format(DecodeFormat.PREFER_ARGB_8888)
+            .disallowHardwareConfig()
         return Glide.with(applicationContext)
             .asBitmap()
             .load(uri)
+            .apply(options)
             .submit(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL)
             .get()
     }
@@ -528,7 +630,7 @@ class EditActivity : BaseCropActivity() {
                     shareBitmap(composeLayers(originalBitmap))
                 }
 
-                binding.cropImageView.isVisible() -> {
+                binding.editorCropView.isVisible() -> {
                     isSharingBitmap = true
                     runOnUiThread {
                         cropImage()
@@ -563,26 +665,36 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun setupPrimaryActionButtons() {
-        binding.bottomEditorPrimaryActions.bottomPrimaryFilter.setOnClickListener {
+        val actions = binding.bottomEditorPrimaryActions
+        actions.bottomPrimaryFilterItem.contentDescription = actions.bottomPrimaryFilter.contentDescription
+        actions.bottomPrimaryCropRotateItem.contentDescription = actions.bottomPrimaryCropRotate.contentDescription
+        actions.bottomPrimaryDrawItem.contentDescription = actions.bottomPrimaryDraw.contentDescription
+        actions.bottomPrimaryLayersItem.contentDescription = actions.bottomPrimaryLayers.contentDescription
+        actions.bottomPrimaryFilter.contentDescription = null
+        actions.bottomPrimaryCropRotate.contentDescription = null
+        actions.bottomPrimaryDraw.contentDescription = null
+        actions.bottomPrimaryLayers.contentDescription = null
+
+        actions.bottomPrimaryFilterItem.setOnClickListener {
             bottomFilterClicked()
         }
 
-        binding.bottomEditorPrimaryActions.bottomPrimaryCropRotate.setOnClickListener {
+        actions.bottomPrimaryCropRotateItem.setOnClickListener {
             bottomCropRotateClicked()
         }
 
-        binding.bottomEditorPrimaryActions.bottomPrimaryDraw.setOnClickListener {
+        actions.bottomPrimaryDrawItem.setOnClickListener {
             bottomDrawClicked()
         }
 
-        binding.bottomEditorPrimaryActions.bottomPrimaryLayers.setOnClickListener {
+        actions.bottomPrimaryLayersItem.setOnClickListener {
             bottomLayersClicked()
         }
         arrayOf(
-            binding.bottomEditorPrimaryActions.bottomPrimaryFilter,
-            binding.bottomEditorPrimaryActions.bottomPrimaryCropRotate,
-            binding.bottomEditorPrimaryActions.bottomPrimaryDraw,
-            binding.bottomEditorPrimaryActions.bottomPrimaryLayers
+            actions.bottomPrimaryFilterItem,
+            actions.bottomPrimaryCropRotateItem,
+            actions.bottomPrimaryDrawItem,
+            actions.bottomPrimaryLayersItem
         ).forEach {
             it.showContentDescriptionOnLongClick()
             it.applyPressScale()
@@ -626,44 +738,113 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun setupCropRotateActionButtons() {
-        binding.bottomEditorCropRotateActions.bottomRotate.setOnClickListener {
-            binding.cropImageView.rotateImage(90)
+        val actions = binding.bottomEditorCropRotateActions
+        actions.bottomRotate.setOnClickListener {
+            binding.editorCropView.rotateClockwise()
+            updateCropUiState()
         }
 
-        binding.bottomEditorCropRotateActions.bottomResize.beGoneIf(isCropIntent)
-        binding.bottomEditorCropRotateActions.bottomResize.setOnClickListener {
+        actions.bottomResize.beGoneIf(isCropIntent)
+        actions.bottomResize.setOnClickListener {
             resizeImage()
         }
 
-        binding.bottomEditorCropRotateActions.bottomFlipHorizontally.setOnClickListener {
-            binding.cropImageView.flipImageHorizontally()
+        actions.bottomFlipHorizontally.setOnClickListener {
+            binding.editorCropView.flipHorizontally()
+            updateCropUiState()
         }
 
-        binding.bottomEditorCropRotateActions.bottomFlipVertically.setOnClickListener {
-            binding.cropImageView.flipImageVertically()
+        actions.bottomFlipVertically.setOnClickListener {
+            binding.editorCropView.flipVertically()
+            updateCropUiState()
         }
 
-        binding.bottomEditorCropRotateActions.bottomAspectRatio.setOnClickListener {
+        actions.bottomAspectRatio.setOnClickListener {
             currCropRotateAction = if (currCropRotateAction == CROP_ROTATE_ASPECT_RATIO) {
-                binding.cropImageView.guidelines = CropImageView.Guidelines.OFF
-                binding.bottomAspectRatios.root.beGone()
                 CROP_ROTATE_NONE
             } else {
-                binding.cropImageView.guidelines = CropImageView.Guidelines.ON
-                binding.bottomAspectRatios.root.beVisible()
                 CROP_ROTATE_ASPECT_RATIO
             }
             updateCropRotateActionButtons()
+            updateAspectRatioRowVisibility()
         }
 
+        actions.cropStraightenRuler.accentColor = studioAccentColor
+        actions.cropStraightenRuler.onValueChanged = { value, finished ->
+            binding.editorCropView.setStraightenDegrees(value)
+            updateAngleReadout(value)
+            if (finished) {
+                updateRevertButton()
+            }
+        }
+        updateAngleReadout(0f)
+
         arrayOf(
-            binding.bottomEditorCropRotateActions.bottomRotate,
-            binding.bottomEditorCropRotateActions.bottomResize,
-            binding.bottomEditorCropRotateActions.bottomFlipHorizontally,
-            binding.bottomEditorCropRotateActions.bottomFlipVertically,
-            binding.bottomEditorCropRotateActions.bottomAspectRatio
+            actions.bottomRotate,
+            actions.bottomResize,
+            actions.bottomFlipHorizontally,
+            actions.bottomFlipVertically,
+            actions.bottomAspectRatio
         ).forEach {
             it.showContentDescriptionOnLongClick()
+        }
+        updateCropUiState()
+    }
+
+    private fun updateAngleReadout(value: Float) {
+        val readout = binding.bottomEditorCropRotateActions.cropAngleReadout
+        readout.text = String.format(Locale.US, "%.1f°", value)
+        readout.setTextColor(if (abs(value) > 0.05f) studioAccentColor else studioMistColor)
+    }
+
+    private fun updateCropUiState() {
+        val straighten = binding.editorCropView.getStraightenDegrees()
+        binding.bottomEditorCropRotateActions.cropStraightenRuler.valueDegrees = straighten
+        updateAngleReadout(straighten)
+    }
+
+    private fun updateRevertButton() {
+        val canRevert = canRevertCurrentTool()
+        binding.editorRevert.isEnabled = canRevert
+        binding.editorRevert.alpha = if (canRevert) 1f else 0.35f
+    }
+
+    private fun canRevertCurrentTool(): Boolean {
+        return when {
+            binding.editorCropView.isVisible() || currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE -> {
+                binding.editorCropView.isModified()
+            }
+            currPrimaryAction == PRIMARY_ACTION_FILTER -> {
+                val current = getFiltersAdapter()?.getCurrentFilter() ?: return false
+                current.filter.name != getString(org.fossify.commons.R.string.none)
+            }
+            currPrimaryAction == PRIMARY_ACTION_DRAW -> binding.editorDrawCanvas.hasContent()
+            else -> false
+        }
+    }
+
+    private fun revertCurrentTool() {
+        if (!canRevertCurrentTool()) return
+        when {
+            binding.editorCropView.isVisible() || currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE -> {
+                binding.editorCropView.resetEdits()
+                binding.bottomEditorCropRotateActions.cropStraightenRuler.valueDegrees = 0f
+                updateAngleReadout(0f)
+                updateAspectRatio(ASPECT_RATIO_FREE)
+                updateCropUiState()
+                updateRevertButton()
+            }
+            currPrimaryAction == PRIMARY_ACTION_FILTER -> {
+                val adapter = getFiltersAdapter() ?: return
+                if (adapter.itemCount > 0) {
+                    adapter.selectFilter(0)
+                }
+                updateRevertButton()
+            }
+            currPrimaryAction == PRIMARY_ACTION_DRAW -> {
+                binding.editorDrawCanvas.clear()
+                updateRevertButton()
+            }
         }
     }
 
@@ -796,25 +977,28 @@ class EditActivity : BaseCropActivity() {
         tools.bottomLayerMaskTools.beVisibleIf(layersActive && isMaskTool)
         tools.bottomLayerCropTools.beVisibleIf(layersActive && tool == EditorLayersView.TOOL_CROP)
 
-        val primaryColor = getProperPrimaryColor()
+        val primaryColor = studioAccentColor
         tools.bottomLayerToolErase.applyColorFilter(
-            if (tool == EditorLayersView.TOOL_ERASE) primaryColor else Color.WHITE
+            if (tool == EditorLayersView.TOOL_ERASE) primaryColor else studioTextColor
         )
         tools.bottomLayerToolRestore.applyColorFilter(
-            if (tool == EditorLayersView.TOOL_RESTORE) primaryColor else Color.WHITE
+            if (tool == EditorLayersView.TOOL_RESTORE) primaryColor else studioTextColor
         )
-        tools.bottomLayerToolDone.applyColorFilter(Color.WHITE)
-        tools.bottomLayerCropCancel.applyColorFilter(Color.WHITE)
+        tools.bottomLayerToolDone.applyColorFilter(studioTextColor)
+        tools.bottomLayerCropCancel.applyColorFilter(studioTextColor)
         tools.bottomLayerCropApply.applyColorFilter(primaryColor)
-        tools.bottomLayerCropHint.setTextColor(Color.WHITE)
+        tools.bottomLayerCropHint.setTextColor(studioTextColor)
     }
 
     private fun showLayersMode() {
         val source = when {
-            binding.cropImageView.isVisible() -> LayersBaseSource.CROP
+            binding.editorCropView.isVisible() -> LayersBaseSource.CROP
             binding.defaultImageView.isVisible() -> LayersBaseSource.FILTER
             binding.editorDrawCanvas.isVisible() -> LayersBaseSource.DRAW
             else -> LayersBaseSource.FILTER
+        }
+        if (source == LayersBaseSource.CROP) {
+            binding.editorCropView.stopAnimations()
         }
         layersBaseSource = source
         binding.editorLayersView.beVisible()
@@ -882,7 +1066,7 @@ class EditActivity : BaseCropActivity() {
 
     private fun buildLayersCropBase(): Bitmap? {
         return try {
-            val cropped = binding.cropImageView.getCroppedImage()
+            val cropped = binding.editorCropView.getCroppedBitmap()
             val source = cropped ?: loadBoundedPreviewBitmap()
             if (source == null) {
                 Log.e(LAYERS_TAG, "No bitmap available for the crop layer base")
@@ -1056,7 +1240,7 @@ class EditActivity : BaseCropActivity() {
     private fun getLayersFullResBase(filter: Filter?): Bitmap? {
         return try {
             when (layersBaseSource) {
-                LayersBaseSource.CROP -> binding.cropImageView.getCroppedImage() ?: getOriginalBitmap()
+                LayersBaseSource.CROP -> binding.editorCropView.getCroppedBitmap() ?: getOriginalBitmap()
                 LayersBaseSource.FILTER -> {
                     val original = getOriginalBitmap()
                     filter?.processFilter(original)
@@ -1094,33 +1278,48 @@ class EditActivity : BaseCropActivity() {
             binding.editorLayersView.beGone()
         }
 
-        if (binding.cropImageView.isGone() && currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE) {
-            loadCropImageView()
+        if (binding.editorCropView.isGone() && currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE) {
+            loadCropView()
         } else if (currPrimaryAction == PRIMARY_ACTION_FILTER && (binding.defaultImageView.isGone() || wasLayersVisible)) {
             loadDefaultImageView()
-        } else if (binding.editorDrawCanvas.isGone() && currPrimaryAction == PRIMARY_ACTION_DRAW) {
+        }
+        if (binding.editorDrawCanvas.isGone() && currPrimaryAction == PRIMARY_ACTION_DRAW) {
             loadDrawCanvas()
-        } else if (binding.editorLayersView.isGone() && currPrimaryAction == PRIMARY_ACTION_LAYERS) {
+        } else if (currPrimaryAction == PRIMARY_ACTION_LAYERS && binding.editorLayersView.isGone()) {
             showLayersMode()
         }
 
-        val primaryColor = getProperPrimaryColor()
-        binding.bottomEditorPrimaryActions.bottomPrimaryFilter.swapIcon(
-            if (currPrimaryAction == PRIMARY_ACTION_FILTER) R.drawable.ic_photo_filter_filled_vector else R.drawable.ic_photo_filter_vector,
-            if (currPrimaryAction == PRIMARY_ACTION_FILTER) primaryColor else Color.WHITE
-        )
-        binding.bottomEditorPrimaryActions.bottomPrimaryCropRotate.swapIcon(
-            if (currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE) R.drawable.ic_crop_rotate_filled_vector else R.drawable.ic_crop_rotate_vector,
-            if (currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE) primaryColor else Color.WHITE
-        )
-        binding.bottomEditorPrimaryActions.bottomPrimaryDraw.swapIcon(
-            if (currPrimaryAction == PRIMARY_ACTION_DRAW) R.drawable.ic_draw_filled_vector else R.drawable.ic_draw_vector,
-            if (currPrimaryAction == PRIMARY_ACTION_DRAW) primaryColor else Color.WHITE
-        )
-        binding.bottomEditorPrimaryActions.bottomPrimaryLayers.swapIcon(
-            if (currPrimaryAction == PRIMARY_ACTION_LAYERS) R.drawable.ic_layers_filled_vector else R.drawable.ic_layers_vector,
-            if (currPrimaryAction == PRIMARY_ACTION_LAYERS) primaryColor else Color.WHITE
-        )
+        val accent = studioAccentColor
+        val inactive = studioMistColor
+        with(binding.bottomEditorPrimaryActions) {
+            val filterActive = currPrimaryAction == PRIMARY_ACTION_FILTER
+            bottomPrimaryFilter.setImageResource(
+                if (filterActive) R.drawable.ic_photo_filter_filled_vector else R.drawable.ic_photo_filter_vector
+            )
+            bottomPrimaryFilter.imageTintList = ColorStateList.valueOf(if (filterActive) accent else inactive)
+            bottomPrimaryFilterLabel.setTextColor(if (filterActive) accent else inactive)
+
+            val cropActive = currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE
+            bottomPrimaryCropRotate.setImageResource(
+                if (cropActive) R.drawable.ic_crop_rotate_filled_vector else R.drawable.ic_crop_rotate_vector
+            )
+            bottomPrimaryCropRotate.imageTintList = ColorStateList.valueOf(if (cropActive) accent else inactive)
+            bottomPrimaryCropRotateLabel.setTextColor(if (cropActive) accent else inactive)
+
+            val drawActive = currPrimaryAction == PRIMARY_ACTION_DRAW
+            bottomPrimaryDraw.setImageResource(
+                if (drawActive) R.drawable.ic_draw_filled_vector else R.drawable.ic_draw_vector
+            )
+            bottomPrimaryDraw.imageTintList = ColorStateList.valueOf(if (drawActive) accent else inactive)
+            bottomPrimaryDrawLabel.setTextColor(if (drawActive) accent else inactive)
+
+            val layersActive = currPrimaryAction == PRIMARY_ACTION_LAYERS
+            bottomPrimaryLayers.setImageResource(
+                if (layersActive) R.drawable.ic_layers_filled_vector else R.drawable.ic_layers_vector
+            )
+            bottomPrimaryLayers.imageTintList = ColorStateList.valueOf(if (layersActive) accent else inactive)
+            bottomPrimaryLayersLabel.setTextColor(if (layersActive) accent else inactive)
+        }
         binding.bottomEditorFilterActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_FILTER)
         binding.bottomEditorCropRotateActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE)
         binding.bottomEditorDrawActions.root.beVisibleIf(currPrimaryAction == PRIMARY_ACTION_DRAW)
@@ -1130,6 +1329,7 @@ class EditActivity : BaseCropActivity() {
         )
         updateLayersBottomBar()
         updateLayerToolModeUi(binding.editorLayersView.activeTool)
+        updateRevertButton()
 
         if (currPrimaryAction == PRIMARY_ACTION_FILTER && binding.bottomEditorFilterActions.bottomActionsFilterList.adapter == null) {
             ensureBackgroundThread {
@@ -1191,9 +1391,9 @@ class EditActivity : BaseCropActivity() {
         }
 
         if (currPrimaryAction != PRIMARY_ACTION_CROP_ROTATE) {
-            binding.bottomAspectRatios.root.beGone()
             currCropRotateAction = CROP_ROTATE_NONE
         }
+        updateAspectRatioRowVisibility()
         updateCropRotateActionButtons()
     }
 
@@ -1211,62 +1411,99 @@ class EditActivity : BaseCropActivity() {
         currAspectRatio = aspectRatio
         config.lastEditorCropAspectRatio = aspectRatio
         updateAspectRatioButtons()
+        applyAspectRatioToCropView()
+    }
 
-        binding.cropImageView.apply {
-            if (aspectRatio == ASPECT_RATIO_FREE) {
-                setFixedAspectRatio(false)
+    private fun formatRatioRatio(x: Float, y: Float): String {
+        fun trim(value: Float): String {
+            return if (value == value.roundToInt().toFloat()) {
+                value.roundToInt().toString()
             } else {
-                val newAspectRatio = when (aspectRatio) {
-                    ASPECT_RATIO_ONE_ONE -> Pair(1f, 1f)
-                    ASPECT_RATIO_FOUR_THREE -> Pair(4f, 3f)
-                    ASPECT_RATIO_SIXTEEN_NINE -> Pair(16f, 9f)
-                    else -> Pair(lastOtherAspectRatio!!.first, lastOtherAspectRatio!!.second)
-                }
+                String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+            }
+        }
+        return "${trim(x)}:${trim(y)}"
+    }
 
-                setAspectRatio(newAspectRatio.first.toInt(), newAspectRatio.second.toInt())
+    private fun aspectRatioLabel(): String {
+        return when (currAspectRatio) {
+            ASPECT_RATIO_FREE -> getString(R.string.free_aspect_ratio)
+            ASPECT_RATIO_ONE_ONE -> "1:1"
+            ASPECT_RATIO_FOUR_THREE -> "4:3"
+            ASPECT_RATIO_SIXTEEN_NINE -> "16:9"
+            else -> lastOtherAspectRatio?.let { formatRatioRatio(it.first, it.second) }
+                ?: getString(R.string.other_aspect_ratio)
+        }
+    }
+
+    private fun applyAspectRatioToCropView() {
+        if (!binding.editorCropView.hasImage()) return
+        when (currAspectRatio) {
+            ASPECT_RATIO_FREE -> binding.editorCropView.setAspectRatio(null)
+            ASPECT_RATIO_ONE_ONE -> binding.editorCropView.setAspectRatio(1f, "1:1")
+            ASPECT_RATIO_FOUR_THREE -> binding.editorCropView.setAspectRatio(4f / 3f, "4:3")
+            ASPECT_RATIO_SIXTEEN_NINE -> binding.editorCropView.setAspectRatio(16f / 9f, "16:9")
+            else -> {
+                val ratio = lastOtherAspectRatio
+                    ?: Pair(config.lastEditorCropOtherAspectRatioX, config.lastEditorCropOtherAspectRatioY)
+                if (ratio.first > 0f && ratio.second > 0f) {
+                    binding.editorCropView.setAspectRatio(
+                        ratio.first / ratio.second,
+                        formatRatioRatio(ratio.first, ratio.second)
+                    )
+                }
             }
         }
     }
 
     private fun updateAspectRatioButtons() {
-        arrayOf(
+        val buttons = listOf(
             binding.bottomAspectRatios.bottomAspectRatioFree,
             binding.bottomAspectRatios.bottomAspectRatioOneOne,
             binding.bottomAspectRatios.bottomAspectRatioFourThree,
             binding.bottomAspectRatios.bottomAspectRatioSixteenNine,
             binding.bottomAspectRatios.bottomAspectRatioOther,
-        ).forEach {
-            it.setTextColor(Color.WHITE)
+        )
+        val selectedIndex = when (currAspectRatio) {
+            ASPECT_RATIO_FREE -> 0
+            ASPECT_RATIO_ONE_ONE -> 1
+            ASPECT_RATIO_FOUR_THREE -> 2
+            ASPECT_RATIO_SIXTEEN_NINE -> 3
+            else -> 4
         }
-
-        val currentAspectRatioButton = when (currAspectRatio) {
-            ASPECT_RATIO_FREE -> binding.bottomAspectRatios.bottomAspectRatioFree
-            ASPECT_RATIO_ONE_ONE -> binding.bottomAspectRatios.bottomAspectRatioOneOne
-            ASPECT_RATIO_FOUR_THREE -> binding.bottomAspectRatios.bottomAspectRatioFourThree
-            ASPECT_RATIO_SIXTEEN_NINE -> binding.bottomAspectRatios.bottomAspectRatioSixteenNine
-            else -> binding.bottomAspectRatios.bottomAspectRatioOther
+        buttons.forEachIndexed { index, button ->
+            val selected = index == selectedIndex
+            button.background = ContextCompat.getDrawable(
+                this,
+                if (selected) R.drawable.bg_editor_chip_selected else R.drawable.bg_editor_chip
+            )
+            button.setTextColor(if (selected) studioBackgroundColor else studioTextColor)
         }
+        binding.bottomEditorCropRotateActions.bottomAspectRatio.text = aspectRatioLabel()
+    }
 
-        currentAspectRatioButton.setTextColor(getProperPrimaryColor())
+    private fun updateAspectRatioRowVisibility() {
+        val show = currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE &&
+            currCropRotateAction == CROP_ROTATE_ASPECT_RATIO &&
+            !binding.editorCropView.isGone()
+        binding.bottomAspectRatios.root.beVisibleIf(show)
     }
 
     private fun updateCropRotateActionButtons() {
-        arrayOf(binding.bottomEditorCropRotateActions.bottomAspectRatio).forEach {
-            it.applyColorFilter(Color.WHITE)
-        }
-
-        val primaryActionView = when (currCropRotateAction) {
-            CROP_ROTATE_ASPECT_RATIO -> binding.bottomEditorCropRotateActions.bottomAspectRatio
-            else -> null
-        }
-
-        primaryActionView?.applyColorFilter(getProperPrimaryColor())
+        val active = currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE &&
+            currCropRotateAction == CROP_ROTATE_ASPECT_RATIO
+        val chip = binding.bottomEditorCropRotateActions.bottomAspectRatio
+        chip.background = ContextCompat.getDrawable(
+            this,
+            if (active) R.drawable.bg_editor_chip_selected else R.drawable.bg_editor_chip
+        )
+        chip.setTextColor(if (active) studioBackgroundColor else studioTextColor)
     }
 
     private fun updateDrawColor(color: Int) {
         drawColor = color
         binding.bottomEditorDrawActions.bottomDrawColor
-            .setFillWithStroke(color, getProperBackgroundColor())
+            .setFillWithStroke(color, studioMistColor)
         config.lastEditorDrawColor = color
         binding.editorDrawCanvas.updateColor(color)
     }
@@ -1295,13 +1532,8 @@ class EditActivity : BaseCropActivity() {
     }
 
     private fun getAreaSize(): Point? {
-        val rect = binding.cropImageView.cropRect ?: return null
-        val rotation = binding.cropImageView.rotatedDegrees
-        return if (rotation == 0 || rotation == 180) {
-            Point(rect.width(), rect.height())
-        } else {
-            Point(rect.height(), rect.width())
-        }
+        val size = binding.editorCropView.getCropPixelSize()
+        return if (size.x > 0 && size.y > 0) size else null
     }
 
     private fun resolveSaveAsPath(callback: (String) -> Unit) {
@@ -1351,7 +1583,8 @@ class EditActivity : BaseCropActivity() {
     private fun freeMemory() {
         // clean up everything to free as much memory as possible
         binding.defaultImageView.setImageResource(0)
-        binding.cropImageView.setImageBitmap(null)
+        binding.editorCropView.setImageBitmap(null)
+        cropSourceBitmap = null
         binding.bottomEditorFilterActions.bottomActionsFilterList.adapter = null
         binding.bottomEditorFilterActions.bottomActionsFilterList.beGone()
     }

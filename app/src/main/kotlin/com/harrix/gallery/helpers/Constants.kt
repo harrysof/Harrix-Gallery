@@ -62,8 +62,6 @@ const val ALLOW_INSTANT_CHANGE = "allow_instant_change"
 const val WAS_NEW_APP_SHOWN = "was_new_app_shown_clock"
 const val LAST_FILEPICKER_PATH = "last_filepicker_path"
 const val LAST_COPY_PATH = "last_copy_path"
-const val TEMP_SKIP_DELETE_CONFIRMATION = "temp_skip_delete_confirmation"
-const val TEMP_SKIP_RECYCLE_BIN = "temp_skip_recycle_bin"
 const val BOTTOM_ACTIONS = "bottom_actions"
 const val LAST_VIDEO_POSITION_PREFIX = "last_video_position_"
 const val VISIBLE_BOTTOM_ACTIONS = "visible_bottom_actions"
@@ -115,6 +113,11 @@ const val VIDEO_SPEED_BUTTON_SCREENSHOT = "video_speed_button_screenshot"
 const val HIDDEN_MAIN_MENU_ITEMS = "hidden_main_menu_items"
 const val HIDDEN_MEDIA_MENU_ITEMS = "hidden_media_menu_items"
 const val HIDDEN_VIEWER_MENU_ITEMS = "hidden_viewer_menu_items"
+const val SELECTION_MEDIA_ACTIONS = "selection_media_actions"
+const val SELECTION_FOLDER_ACTIONS = "selection_folder_actions"
+
+val DEFAULT_SELECTION_MEDIA_ACTIONS = setOf("cab_rename", "cab_share", "cab_move_to", "cab_copy_to", "cab_delete")
+val DEFAULT_SELECTION_FOLDER_ACTIONS = setOf("cab_rename", "cab_move_to", "cab_copy_to", "cab_delete")
 
 // slideshow
 const val SLIDESHOW_INTERVAL = "slideshow_interval"

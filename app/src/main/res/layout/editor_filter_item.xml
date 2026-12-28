@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/editor_filter_item_holder"
     android:layout_width="wrap_content"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="10dp">
 
     <ImageView
         android:id="@+id/editor_filter_item_thumbnail"
@@ -12,8 +13,9 @@
         android:layout_height="@dimen/bottom_filters_thumbnail_size"
         android:layout_above="@+id/editor_filter_item_label"
         android:background="@drawable/stroke_background"
+        android:clipToOutline="true"
         android:contentDescription="@null"
-        android:padding="1dp"/>
+        android:padding="1dp" />
 
     <TextView
         android:id="@+id/editor_filter_item_label"
@@ -21,9 +23,13 @@
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:layout_centerHorizontal="true"
+        android:ellipsize="end"
+        android:fontFamily="@font/manrope_medium"
         android:gravity="center_horizontal"
-        android:textColor="@android:color/white"
-        android:textSize="@dimen/smaller_text_size"
+        android:maxLines="1"
+        android:paddingTop="3dp"
+        android:textColor="@color/video_editor_text"
+        android:textSize="11sp"
         tools:text="Filter"/>
 
 </RelativeLayout>

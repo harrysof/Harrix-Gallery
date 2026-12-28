@@ -17,6 +17,7 @@ import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
@@ -107,6 +108,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         private const val PLAY_WHEN_READY_DRAG_DELAY = 100L
         private const val UPDATE_INTERVAL_MS = 250L
         private const val TOUCH_SLOP_DIVIDER = 3
+        private const val SCRUB_SEEK_THROTTLE_MS = 70L
     }
 
     private var mIsFullscreen = false
@@ -136,6 +138,19 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
     private var mOriginalBrightness: Float? = null
     private lateinit var mPlaybackSpeedPill: TextView
     private lateinit var videoGestureHelper: VideoGestureHelper
+
+    // Scrubbing: seeking is throttled so only the newest drag position is processed, then one
+    // exact seek lands on release.
+    private var mScrubWasPlaying = false
+    private var mScrubLatestMs = 0L
+    private var mScrubSeekScheduled = false
+    private val mScrubHandler = Handler(Looper.getMainLooper())
+    private val mScrubSeekRunnable = Runnable {
+        mScrubSeekScheduled = false
+        val player = mExoPlayer ?: return@Runnable
+        player.setSeekParameters(SeekParameters.CLOSEST_SYNC)
+        player.seekTo(mScrubLatestMs)
+    }
 
     private val binding by viewBinding(ActivityVideoPlayerBinding::inflate)
 
@@ -216,6 +231,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
             binding.bottomVideoTimeHolder.videoSeekbar.progress = 0
             mTimerHandler.removeCallbacksAndMessages(null)
             mPlayWhenReadyHandler.removeCallbacksAndMessages(null)
+            mScrubHandler.removeCallbacksAndMessages(null)
         }
     }
 
@@ -292,7 +308,6 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
             insets
         }
         initTimeHolder()
-
         showSystemUI()
         window.decorView.setOnSystemUiVisibilityChangeListener { visibility ->
             val isFullscreen = visibility and View.SYSTEM_UI_FLAG_FULLSCREEN != 0
@@ -924,26 +939,45 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
     }
 
     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-        if (mExoPlayer != null && fromUser) {
-            setPosition(progress.toLong())
-            resetPlayWhenReady()
+        val player = mExoPlayer
+        if (player != null && fromUser) {
+            val timeMs = progress.toLong().coerceIn(0L, player.duration.coerceAtLeast(0L))
+            mScrubLatestMs = timeMs
+            binding.bottomVideoTimeHolder.videoCurrTime.text = timeMs.getFormattedDuration()
+            // Never queue seeks: schedule at most one nearest-keyframe seek for the latest value.
+            if (!mScrubSeekScheduled) {
+                mScrubSeekScheduled = true
+                mScrubHandler.postDelayed(mScrubSeekRunnable, SCRUB_SEEK_THROTTLE_MS)
+            }
         }
     }
 
     override fun onStartTrackingTouch(seekBar: SeekBar?) {
+        if (mExoPlayer == null) return
         mIsDragged = true
+        mScrubLatestMs = (seekBar?.progress ?: 0).toLong()
+        mScrubWasPlaying = mIsPlaying && (mExoPlayer?.playWhenReady == true)
+        mPlayWhenReadyHandler.removeCallbacksAndMessages(null)
+        mExoPlayer?.playWhenReady = false
+        mExoPlayer?.setSeekParameters(SeekParameters.CLOSEST_SYNC)
     }
 
     override fun onStopTrackingTouch(seekBar: SeekBar?) {
-        if (mExoPlayer == null)
-            return
+        val player = mExoPlayer ?: return
+        mScrubHandler.removeCallbacks(mScrubSeekRunnable)
+        mScrubSeekScheduled = false
 
-        if (mIsPlaying) {
-            mExoPlayer!!.playWhenReady = true
-        } else {
-            mPlayWhenReadyHandler.removeCallbacksAndMessages(null)
+        val target = mScrubLatestMs.coerceIn(0L, player.duration.coerceAtLeast(0L))
+        player.setSeekParameters(SeekParameters.EXACT)
+        player.seekTo(target)
+        binding.bottomVideoTimeHolder.videoSeekbar.progress = target.toInt()
+        binding.bottomVideoTimeHolder.videoCurrTime.text = target.getFormattedDuration()
+        mCurrTime = target
+
+        if (mScrubWasPlaying) {
+            player.playWhenReady = true
         }
-
+        mScrubWasPlaying = false
         mIsDragged = false
     }
 

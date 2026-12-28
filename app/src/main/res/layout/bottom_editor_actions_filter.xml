@@ -3,16 +3,20 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottom_actions_filter_wrapper"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/bottom_filters_height"
-    android:paddingTop="@dimen/medium_margin">
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_editor_panel"
+    android:paddingTop="8dp"
+    android:paddingBottom="6dp">
 
     <org.fossify.commons.views.MyRecyclerView
         android:id="@+id/bottom_actions_filter_list"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/bottom_filters_height"
-        android:background="@color/crop_image_view_background"
+        android:layout_height="92dp"
+        android:clipToPadding="false"
         android:orientation="horizontal"
         android:overScrollMode="never"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager" />
 
 </RelativeLayout>

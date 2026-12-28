@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottom_editor_layer_tools_wrapper"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/bottom_actions_height"
+    android:layout_height="64dp"
+    android:background="@drawable/bg_editor_panel"
     android:baselineAligned="false"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp">
 
     <LinearLayout
         android:id="@+id/bottom_layer_mask_tools"
@@ -32,7 +36,9 @@
             android:layout_weight="1"
             android:contentDescription="@string/layer_brush_size"
             android:max="100"
-            android:progress="35" />
+            android:progress="35"
+            android:progressTint="@color/video_editor_accent"
+            android:thumbTint="@color/video_editor_accent" />
 
         <ImageView
             android:id="@+id/bottom_layer_tool_restore"
@@ -77,11 +83,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFamily="@font/manrope_medium"
             android:gravity="center"
             android:maxLines="2"
             android:text="@string/layer_crop_hint"
-            android:fontFamily="@font/manrope_medium"
-            android:textColor="@android:color/white"
+            android:textColor="@color/video_editor_text"
             android:textSize="13sp" />
 
         <ImageView

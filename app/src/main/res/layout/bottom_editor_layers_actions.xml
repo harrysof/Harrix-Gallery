@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottom_editor_layers_actions_wrapper"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/bottom_actions_height"
+    android:layout_height="64dp"
+    android:background="@drawable/bg_editor_panel"
     android:baselineAligned="false"
     android:gravity="center"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp">
 
     <LinearLayout
         android:id="@+id/bottom_layers_add"
@@ -24,17 +28,18 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_layer_add_vector" />
+            android:src="@drawable/ic_layer_add_vector"
+            app:tint="@color/video_editor_accent" />
 
         <org.fossify.commons.views.MyTextView
             android:id="@+id/bottom_layers_add_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/small_margin"
+            android:fontFamily="@font/manrope_medium"
             android:maxLines="1"
             android:text="@string/add_layer_image"
-            android:fontFamily="@font/manrope_medium"
-            android:textColor="@android:color/white"
+            android:textColor="@color/video_editor_text"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -55,17 +60,18 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_layers_vector" />
+            android:src="@drawable/ic_layers_vector"
+            app:tint="@color/video_editor_accent" />
 
         <org.fossify.commons.views.MyTextView
             android:id="@+id/bottom_layers_panel_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/small_margin"
+            android:fontFamily="@font/manrope_medium"
             android:maxLines="1"
             android:text="@string/layers"
-            android:fontFamily="@font/manrope_medium"
-            android:textColor="@android:color/white"
+            android:textColor="@color/video_editor_text"
             android:textSize="13sp" />
     </LinearLayout>
 

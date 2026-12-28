@@ -475,4 +475,169 @@
     <string name="about_faq_hint">Open</string>
     <string name="about_licenses_note">Harrix Gallery uses open-source libraries under their respective licences.</string>
     <string name="menu_visibility_title">%1$s (check items to show)</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="selection_select_all">Select all</string>
+    <string name="selection_deselect_all">Deselect all</string>
+    <string name="more">More</string>
+    <string name="selection_toolbar_title">Selection toolbar</string>
+    <string name="selection_toolbar_media">Photos &amp; videos</string>
+    <string name="selection_toolbar_folders">Folders</string>
+    <string name="selection_toolbar_description">Choose the actions shown in the bottom bar while items are selected. Up to five appear directly in the bar; everything else stays one tap away under More.</string>
+
+    <!-- Batch rename -->
+    <string name="batch_rename">Batch rename</string>
+    <string name="batch_rename_preview">Preview</string>
+    <string name="batch_rename_items">%1$d items</string>
+    <string name="batch_rename_reset">Reset</string>
+    <string name="batch_rename_apply">Rename</string>
+    <string name="batch_rename_apply_count">Rename (%1$d)</string>
+    <string name="batch_rename_no_rules">Enable any rule below to build the new names.</string>
+    <string name="batch_rename_no_changes">No names will change yet.</string>
+    <string name="batch_rename_summary_changes">%1$d of %2$d will change</string>
+    <string name="batch_rename_summary_errors">%1$d problems</string>
+    <string name="batch_rename_error_invalid_regex">Invalid regular expression</string>
+    <string name="batch_rename_error_empty">Name is empty</string>
+    <string name="batch_rename_error_invalid_name">Invalid name</string>
+    <string name="batch_rename_error_invalid_chars">Forbidden characters</string>
+    <string name="batch_rename_error_duplicate">Duplicate new name</string>
+    <string name="batch_rename_error_exists">A file with this name already exists</string>
+    <string name="batch_rename_error_too_long">Name is too long</string>
+    <string name="batch_rename_fix_errors">Resolve the highlighted problems to continue</string>
+    <string name="batch_rename_in_progress">Renaming…</string>
+    <plurals name="batch_rename_completed">
+        <item quantity="one">Renamed %d item</item>
+        <item quantity="other">Renamed %d items</item>
+    </plurals>
+    <string name="batch_rename_partial">Renamed %1$d items, %2$d failed</string>
+    <string name="batch_rename_failed">Could not rename the selected items</string>
+    <string name="batch_rename_rule_apply">Apply this rule</string>
+    <string name="tab_regex">RegEx</string>
+    <string name="tab_name">Name</string>
+    <string name="tab_replace">Replace</string>
+    <string name="tab_case">Case</string>
+    <string name="tab_remove">Remove</string>
+    <string name="tab_parts">Parts</string>
+    <string name="tab_add">Add</string>
+    <string name="tab_date">Date</string>
+    <string name="tab_folder">Folder</string>
+    <string name="tab_numbering">Number</string>
+
+    <string name="regex_pattern">Match pattern</string>
+    <string name="regex_replacement">Replace with</string>
+    <string name="regex_include_extension">Include extension (Inc.Ext.)</string>
+    <string name="regex_simple">Simple pattern matching (* and ?)</string>
+    <string name="regex_v2">Use v2 regex engine (Unicode)</string>
+    <string name="regex_assistant">Pattern assistant</string>
+    <string name="regex_assistant_hint">Tap a token to insert it at the cursor</string>
+    <string name="regex_token_digits">Digits</string>
+    <string name="regex_token_letters">Letters</string>
+    <string name="regex_token_any">Any</string>
+    <string name="regex_token_spaces">Spaces</string>
+    <string name="regex_token_group">Group</string>
+    <string name="regex_token_underscore">Underscore</string>
+    <string name="regex_token_date">Date</string>
+
+    <string name="name_base">Base filename</string>
+    <string name="name_keep">Keep</string>
+    <string name="name_remove">Remove</string>
+    <string name="name_set_fixed">Set fixed name</string>
+    <string name="name_fixed_hint">New base filename</string>
+
+    <string name="replace_find">Find</string>
+    <string name="replace_with">Replace with</string>
+    <string name="replace_match_case">Match case</string>
+    <string name="replace_first">First occurrence only</string>
+
+    <string name="case_mode">Capitalization</string>
+    <string name="case_exceptions">Exceptions</string>
+    <string name="case_exceptions_hint">Words to leave unchanged (comma-separated)</string>
+    <string name="case_same">Same</string>
+    <string name="case_lower">lowercase</string>
+    <string name="case_upper">UPPERCASE</string>
+    <string name="case_title">Title Case</string>
+    <string name="case_sentence">Sentence case</string>
+    <string name="case_camel">camelCase</string>
+    <string name="case_snake">snake_case</string>
+    <string name="case_kebab">kebab-case</string>
+
+    <string name="remove_strip">Strip characters</string>
+    <string name="remove_first_n">First n</string>
+    <string name="remove_last_n">Last n</string>
+    <string name="remove_from">From position</string>
+    <string name="remove_to">To position</string>
+    <string name="remove_chars">Characters</string>
+    <string name="remove_words">Words</string>
+    <string name="remove_words_hint">Words to remove (comma-separated)</string>
+    <string name="remove_before">Remove before text</string>
+    <string name="remove_after">Remove after text</string>
+    <string name="remove_cleanup">Cleanup</string>
+    <string name="clean_digits">Digits</string>
+    <string name="clean_high">High chars</string>
+    <string name="clean_double_spaces">Double spaces</string>
+    <string name="clean_accents">Accents</string>
+    <string name="clean_symbols">Symbols</string>
+    <string name="clean_letters">Letters</string>
+    <string name="clean_trim">Trim spaces</string>
+    <string name="clean_lead_dots">Leading dots</string>
+
+    <string name="parts_from">From position</string>
+    <string name="parts_count">Characters</string>
+    <string name="parts_to">To position</string>
+    <string name="parts_mode">Mode</string>
+    <string name="parts_copy">Copy</string>
+    <string name="parts_move">Move</string>
+    <string name="parts_separator">Separator (optional)</string>
+
+    <string name="add_prefix">Prefix</string>
+    <string name="add_suffix">Suffix</string>
+    <string name="add_insert">Insert text</string>
+    <string name="add_position">Position</string>
+    <string name="add_word_space">Word space (MyFile → My File)</string>
+
+    <string name="date_source">Date source</string>
+    <string name="date_created">Created</string>
+    <string name="date_modified">Modified</string>
+    <string name="date_current">Current</string>
+    <string name="date_format">Date format</string>
+    <string name="date_custom_format">Custom pattern</string>
+    <string name="date_placement">Placement</string>
+    <string name="placement_prefix">Prefix</string>
+    <string name="placement_suffix">Suffix</string>
+    <string name="date_separator">Separator</string>
+    <string name="date_century">Include century</string>
+    <string name="date_offset">Offset (days)</string>
+    <string name="date_format_ymd">yyyy-MM-dd</string>
+    <string name="date_format_dmy">dd-MM-yyyy</string>
+    <string name="date_format_mdy">MM-dd-yyyy</string>
+    <string name="date_format_compact">yyyyMMdd</string>
+    <string name="date_format_dmy_dot">dd.MM.yyyy</string>
+    <string name="date_format_custom">Custom</string>
+
+    <string name="folder_placement">Placement</string>
+    <string name="folder_levels">Levels</string>
+    <string name="folder_separator">Separator</string>
+
+    <string name="number_placement">Placement</string>
+    <string name="number_prefix">Prefix</string>
+    <string name="number_suffix">Suffix</string>
+    <string name="number_insert">Insert</string>
+    <string name="number_start">Start</string>
+    <string name="number_increment">Increment</string>
+    <string name="number_padding">Pad</string>
+    <string name="number_break">Restart every n files</string>
+    <string name="number_break_hint">0 = never</string>
+    <string name="number_per_folder">Restart in each folder</string>
+    <string name="number_type">Number type</string>
+    <string name="number_type_decimal">Decimal</string>
+    <string name="number_type_hex">Hex</string>
+    <string name="number_type_letters">Letters</string>
+    <string name="number_type_roman">Roman</string>
+    <string name="number_case">Case</string>
+    <string name="number_case_upper">UPPER</string>
+    <string name="number_case_lower">lower</string>
+    <string name="number_separator">Separator</string>
+    <string name="number_position">Position</string>
 </resources>

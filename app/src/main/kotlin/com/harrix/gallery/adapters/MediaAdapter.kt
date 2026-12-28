@@ -50,6 +50,7 @@ import org.fossify.commons.helpers.sumByLong
 import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.views.MyRecyclerView
 import com.harrix.gallery.R
+import com.harrix.gallery.dialogs.BatchRenameDialog
 import com.harrix.gallery.activities.ViewPagerActivity
 import com.harrix.gallery.databinding.PhotoItemGridBinding
 import com.harrix.gallery.databinding.PhotoItemListBinding
@@ -88,6 +89,7 @@ import com.harrix.gallery.helpers.ROUNDED_CORNERS_BIG
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_NONE
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_SMALL
 import com.harrix.gallery.helpers.SHOW_ALL
+import com.harrix.gallery.helpers.SelectionAdapterActions
 import com.harrix.gallery.helpers.setSelectionCheckVisible
 import com.harrix.gallery.helpers.SHOW_FAVORITES
 import com.harrix.gallery.helpers.SHOW_RECYCLE_BIN
@@ -108,7 +110,7 @@ class MediaAdapter(
     recyclerView: MyRecyclerView,
     itemClick: (Any) -> Unit
 ) : MyRecyclerViewAdapter(activity, recyclerView, itemClick),
-    RecyclerViewFastScroller.OnPopupTextUpdate {
+    RecyclerViewFastScroller.OnPopupTextUpdate, SelectionAdapterActions {
 
     private val ITEM_SECTION = 0
     private val ITEM_MEDIUM_VIDEO_PORTRAIT = 1
@@ -269,6 +271,22 @@ class MediaAdapter(
 
     override fun onActionModeDestroyed() {}
 
+    override fun selectionCount() = selectedKeys.size
+
+    override fun selectionTotalCount() = getSelectableItemCount()
+
+    override fun toggleSelectAllSelection() {
+        if (selectedKeys.size >= getSelectableItemCount()) {
+            finishActMode()
+        } else {
+            selectAll()
+        }
+    }
+
+    override fun finishSelection() = finishActMode()
+
+    override fun performSelectionAction(itemId: Int) = actionItemPressed(itemId)
+
     override fun onViewRecycled(holder: ViewHolder) {
         super.onViewRecycled(holder)
         if (!activity.isDestroyed) {
@@ -334,10 +352,10 @@ class MediaAdapter(
                 }
             }
         } else {
-            RenameDialog(activity, getSelectedPaths(), true) {
+            BatchRenameDialog(activity, getSelectedPaths()) {
                 listener?.refreshItems()
                 finishActMode()
-            }
+            }.show()
         }
     }
 
@@ -601,10 +619,10 @@ class MediaAdapter(
         activity.handleMediaManagementPrompt {
             if (config.isDeletePasswordProtectionOn) {
                 activity.handleDeletePasswordProtection {
-                    deleteFiles(config.tempSkipRecycleBin)
+                    deleteFiles()
                 }
-            } else if (config.tempSkipDeleteConfirmation || config.skipDeleteConfirmation) {
-                deleteFiles(config.tempSkipRecycleBin)
+            } else if (config.skipDeleteConfirmation) {
+                deleteFiles()
             } else {
                 askConfirmDelete()
             }
@@ -633,22 +651,15 @@ class MediaAdapter(
 
         val isRecycleBin = firstPath.startsWith(activity.recycleBinPath)
         val baseString =
-            if (config.useRecycleBin && !config.tempSkipRecycleBin && !isRecycleBin) org.fossify.commons.R.string.move_to_recycle_bin_confirmation else org.fossify.commons.R.string.deletion_confirmation
+            if (config.useRecycleBin && !isRecycleBin) org.fossify.commons.R.string.move_to_recycle_bin_confirmation else org.fossify.commons.R.string.deletion_confirmation
         val question = String.format(resources.getString(baseString), itemsAndSize)
-        val showSkipRecycleBinOption = config.useRecycleBin && !isRecycleBin
 
-        DeleteWithRememberDialog(activity, question, showSkipRecycleBinOption) { remember, skipRecycleBin ->
-            config.tempSkipDeleteConfirmation = remember
-
-            if (remember) {
-                config.tempSkipRecycleBin = skipRecycleBin
-            }
-
-            deleteFiles(skipRecycleBin)
+        DeleteWithRememberDialog(activity, question) {
+            deleteFiles()
         }
     }
 
-    private fun deleteFiles(skipRecycleBin: Boolean) {
+    private fun deleteFiles() {
         if (selectedKeys.isEmpty()) {
             return
         }
@@ -677,7 +688,7 @@ class MediaAdapter(
                 }
 
                 media.removeAll(removeMedia)
-                listener?.tryDeleteFiles(fileDirItems, skipRecycleBin)
+                listener?.tryDeleteFiles(fileDirItems, skipRecycleBin = false)
                 listener?.updateMediaGridDecoration(media)
                 removeSelectedItems(positions)
                 currentMediaHash = media.hashCode()

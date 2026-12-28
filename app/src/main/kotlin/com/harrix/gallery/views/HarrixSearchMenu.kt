@@ -18,6 +18,7 @@ import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getProperBackgroundColor
+import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.onTextChangeListener
 import org.fossify.commons.extensions.showKeyboard
@@ -49,6 +50,11 @@ class HarrixSearchMenu @JvmOverloads constructor(
     var onSearchTextChangedListener: ((text: String) -> Unit)? = null
     var onNavigateBackClickListener: (() -> Unit)? = null
     var onSearchBackPressedListener: (() -> Unit)? = null
+    var onSelectionCloseListener: (() -> Unit)? = null
+    var onSelectionSelectAllListener: (() -> Unit)? = null
+
+    var isSelectionMode = false
+        private set
 
     private val binding = ViewHarrixSearchMenuBinding.inflate(LayoutInflater.from(context), this)
     private var isSetup = false
@@ -92,12 +98,78 @@ class HarrixSearchMenu @JvmOverloads constructor(
                 false
             }
         }
+
+        binding.selectionClose.setOnClickListener {
+            onSelectionCloseListener?.invoke()
+        }
+        binding.selectionSelectAll.setOnClickListener {
+            onSelectionSelectAllListener?.invoke()
+        }
+    }
+
+    fun enterSelectionMode() {
+        if (isSearchOpen) {
+            closeSearch()
+        }
+        isSelectionMode = true
+        binding.topToolbar.animate().cancel()
+        binding.searchBarContainer.animate().cancel()
+        binding.topToolbar.isVisible = false
+        binding.searchBarContainer.isVisible = false
+        binding.topToolbar.alpha = 1f
+        binding.searchBarContainer.alpha = 1f
+        binding.selectionHeader.alpha = 1f
+        binding.selectionHeader.translationY = 0f
+        binding.selectionHeader.isVisible = true
+        if (HxMotion.animationsEnabled(context) && isAttachedToWindow) {
+            binding.selectionHeader.alpha = 0f
+            binding.selectionHeader.translationY = -5f
+            binding.selectionHeader.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(HxMotion.FAST)
+                .start()
+        }
+        updateSelectionHeaderColors()
+    }
+
+    fun exitSelectionMode() {
+        if (!isSelectionMode) return
+        isSelectionMode = false
+        binding.selectionHeader.animate().cancel()
+        binding.selectionHeader.isVisible = false
+        binding.selectionHeader.alpha = 1f
+        binding.selectionHeader.translationY = 0f
+        binding.topToolbar.animate().cancel()
+        binding.topToolbar.isVisible = true
+        binding.topToolbar.alpha = 1f
+        binding.topToolbar.translationY = 0f
+        if (HxMotion.animationsEnabled(context) && isAttachedToWindow) {
+            binding.topToolbar.alpha = 0f
+            binding.topToolbar.translationY = -4f
+            binding.topToolbar.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(HxMotion.STANDARD)
+                .start()
+        }
+        updateColors()
+    }
+
+    fun updateSelectionState(count: Int, allSelected: Boolean, canSelectAll: Boolean) {
+        binding.selectionTitle.text =
+            context.resources.getQuantityString(R.plurals.selection_count, count, count)
+        binding.selectionSelectAll.isVisible = canSelectAll
+        binding.selectionSelectAll.text = context.getString(
+            if (allSelected) R.string.selection_deselect_all else R.string.selection_select_all
+        )
     }
 
     fun openSearch() {
         if (isSearchOpen) {
             return
         }
+
 
         isSearchOpen = true
         val animate = HxMotion.animationsEnabled(context) && isAttachedToWindow
@@ -243,5 +315,25 @@ class HarrixSearchMenu @JvmOverloads constructor(
         val iconTint = ColorStateList.valueOf(contrastColor)
         binding.searchBackIcon.imageTintList = iconTint
         binding.searchClearIcon.imageTintList = iconTint
+
+        updateSelectionHeaderColors()
+    }
+
+    private fun updateSelectionHeaderColors() {
+        val backgroundColor = context.getProperBackgroundColor()
+        val contrastColor = backgroundColor.getContrastColor()
+        val primaryColor = context.getProperPrimaryColor()
+        val density = resources.displayMetrics.density
+
+        binding.selectionTitle.setTextColor(contrastColor)
+        binding.selectionClose.applyColorFilter(contrastColor)
+        binding.selectionSelectAll.setTextColor(primaryColor)
+        val pill = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 999f * density
+            setColor(ColorUtils.blendARGB(backgroundColor, contrastColor, 0.08f))
+            setStroke((0.8f * density).toInt().coerceAtLeast(1), ColorUtils.blendARGB(backgroundColor, contrastColor, 0.14f))
+        }
+        binding.selectionSelectAll.background = pill
     }
 }
