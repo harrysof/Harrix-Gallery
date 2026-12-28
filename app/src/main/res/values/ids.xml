@@ -5,5 +5,8 @@
     <item name="directory_item_binding_tag" type="id" />
     <item name="hx_icon_res_tag" type="id" />
     <item name="metallic_outline_tag" type="id" />
+    <item name="home_top_bar_compose" type="id" />
+    <item name="home_selection_bar_compose" type="id" />
+    <item name="rounded_bg_color_tag" type="id" />
 </resources>
 

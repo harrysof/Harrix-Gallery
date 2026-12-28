@@ -5,6 +5,8 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
+import androidx.dynamicanimation.animation.DynamicAnimation
+import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.extensions.applyColorFilter
 import com.harrix.gallery.R
@@ -13,32 +15,60 @@ import com.harrix.gallery.R
  * A single lightweight item-touch listener that gives grid cells a subtle press-in scale.
  * It never consumes events and never touches binding code, so scrolling stays untouched.
  */
-fun RecyclerView.installPressFeedback() {
-    val density = resources.displayMetrics.density
+fun RecyclerView.installPressFeedback(useSpring: Boolean = false) {
     val pressedScale = 0.97f
     val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     var pressedChild: View? = null
     var downX = 0f
     var downY = 0f
-    var released = true
+    var springX: SpringAnimation? = null
+    var springY: SpringAnimation? = null
+
+    fun cancelSprings() {
+        springX?.cancel()
+        springY?.cancel()
+        springX = null
+        springY = null
+    }
+
+    fun springScaleTo(child: View, target: Float) {
+        if (!HxMotion.animationsEnabled(child.context)) {
+            cancelSprings()
+            child.scaleX = target
+            child.scaleY = target
+            return
+        }
+        cancelSprings()
+        springX = SpringAnimation(child, DynamicAnimation.SCALE_X, target).apply {
+            spring = HxMotion.spring()
+            start()
+        }
+        springY = SpringAnimation(child, DynamicAnimation.SCALE_Y, target).apply {
+            spring = HxMotion.spring()
+            start()
+        }
+    }
 
     fun release(animate: Boolean = true) {
         val child = pressedChild ?: return
         pressedChild = null
-        if (released) return
-        released = true
         if (!animate || !HxMotion.animationsEnabled(child.context)) {
             child.animate().cancel()
+            cancelSprings()
             child.scaleX = 1f
             child.scaleY = 1f
             return
         }
-        child.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(HxMotion.STANDARD)
-            .setInterpolator(OvershootInterpolator(0.9f))
-            .start()
+        if (useSpring) {
+            springScaleTo(child, 1f)
+        } else {
+            child.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(HxMotion.STANDARD)
+                .setInterpolator(OvershootInterpolator(0.9f))
+                .start()
+        }
     }
 
     addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
@@ -46,19 +76,26 @@ fun RecyclerView.installPressFeedback() {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     val child = rv.findChildViewUnder(e.x, e.y)
-                    pressedChild?.let { pressedChild = null }
+                    pressedChild?.takeIf { it !== child }?.let { previous ->
+                        previous.animate().cancel()
+                        previous.scaleX = 1f
+                        previous.scaleY = 1f
+                    }
+                    cancelSprings()
                     pressedChild = child
                     downX = e.x
                     downY = e.y
-                    released = true
                     if (child != null && HxMotion.animationsEnabled(rv.context)) {
-                        released = false
-                        child.animate().cancel()
-                        child.animate()
-                            .scaleX(pressedScale)
-                            .scaleY(pressedScale)
-                            .setDuration(HxMotion.FAST)
-                            .start()
+                        if (useSpring) {
+                            springScaleTo(child, pressedScale)
+                        } else {
+                            child.animate().cancel()
+                            child.animate()
+                                .scaleX(pressedScale)
+                                .scaleY(pressedScale)
+                                .setDuration(HxMotion.FAST)
+                                .start()
+                        }
                     }
                 }
 

@@ -30,13 +30,16 @@
     <dimen name="directory_picker_dialog_min_height">180dp</dimen>
     <dimen name="smaller_icon_size">36dp</dimen>
     <dimen name="album_grid_horizontal_inset">12dp</dimen>
-    <dimen name="album_grid_vertical_spacing">18dp</dimen>
+    <dimen name="album_grid_vertical_spacing">10dp</dimen>
     <dimen name="album_grid_title_margin_top">10dp</dimen>
     <dimen name="album_grid_count_margin_top">2dp</dimen>
-    <dimen name="album_corner_radius">18dp</dimen>
+    <dimen name="album_corner_radius">24dp</dimen>
+    <dimen name="album_grid_side_margin">16dp</dimen>
+    <dimen name="album_grid_gap">10dp</dimen>
+    <dimen name="album_grid_inner_padding">16dp</dimen>
     <!-- Atelier shapes and rhythm -->
     <dimen name="hx_radius_photo">12dp</dimen>
-    <dimen name="hx_radius_album">18dp</dimen>
+    <dimen name="hx_radius_album">24dp</dimen>
     <dimen name="hx_radius_card">20dp</dimen>
     <dimen name="hx_radius_sheet">28dp</dimen>
     <dimen name="hx_gutter">4dp</dimen>

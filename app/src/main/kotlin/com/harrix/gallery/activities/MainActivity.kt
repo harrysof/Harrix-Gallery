@@ -80,7 +80,7 @@ import com.harrix.gallery.R
 import com.harrix.gallery.adapters.DirectoryAdapter
 import com.harrix.gallery.databases.GalleryDatabase
 import com.harrix.gallery.databinding.ActivityMainBinding
-import com.harrix.gallery.helpers.SelectionBarController
+import com.harrix.gallery.helpers.HomeSelectionBarController
 import com.harrix.gallery.helpers.SelectionKind
 import com.harrix.gallery.dialogs.ChangeSortingDialog
 import com.harrix.gallery.dialogs.ChangeViewTypeDialog
@@ -196,14 +196,15 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private var mStoredCropThumbnails = true
     private var mStoredScrollHorizontally = true
     private var mStoredTextColor = 0
+    private var mStoredBackgroundColor = 0
     private var mStoredPrimaryColor = 0
     private var mStoredStyleString = ""
-    private var mSelectionBar: SelectionBarController? = null
+    private var mSelectionBar: HomeSelectionBarController? = null
     private val binding by viewBinding(ActivityMainBinding::inflate)
 
     override fun onCreateSelectionActionMode(callback: android.view.ActionMode.Callback): android.view.ActionMode? {
         val adapter = getRecyclerAdapter() ?: return null
-        val controller = mSelectionBar ?: SelectionBarController(
+        val controller = mSelectionBar ?: HomeSelectionBarController(
             activity = this,
             coordinator = binding.root,
             topBar = binding.mainMenu,
@@ -216,7 +217,17 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        binding.directoriesGrid.installPressFeedback()
+        binding.directoriesGrid.installPressFeedback(useSpring = true)
+        binding.directoriesGrid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (config.viewTypeFolders != VIEW_TYPE_GRID || config.scrollHorizontally) return
+                if (!recyclerView.canScrollVertically(-1)) {
+                    binding.mainMenu.resetCollapse()
+                } else {
+                    binding.mainMenu.onGridScrolled(dy)
+                }
+            }
+        })
         appLaunched(BuildConfig.APPLICATION_ID)
 
         if (savedInstanceState == null) {
@@ -325,13 +336,20 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             getDirectories()
         }
 
-        if (mStoredTextColor != getProperTextColor()) {
-            getRecyclerAdapter()?.updateTextColor(getProperTextColor())
+        val textColor = getProperTextColor()
+        val backgroundColor = getProperBackgroundColor()
+        if (mStoredTextColor != textColor || mStoredBackgroundColor != backgroundColor) {
+            getRecyclerAdapter()?.updateTextColor(textColor)
+            getRecyclerAdapter()?.updateBackgroundColor(backgroundColor)
+            if (mStoredTextColor == textColor) {
+                getRecyclerAdapter()?.notifyDataSetChanged()
+            }
         }
 
         val primaryColor = getProperPrimaryColor()
         if (mStoredPrimaryColor != primaryColor) {
             getRecyclerAdapter()?.updatePrimaryColor()
+            getRecyclerAdapter()?.notifyDataSetChanged()
         }
 
         val styleString =
@@ -482,6 +500,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             findItem(R.id.stop_showing_excluded).isVisible = config.temporarilyShowExcluded
         }
         binding.mainMenu.requireToolbar().menu.applyHiddenMenuItems(resources, config.hiddenMainMenuItems)
+        binding.mainMenu.syncMenu()
     }
 
     private fun setupOptionsMenu() {
@@ -508,7 +527,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             binding.directoriesSwitchSearching.beVisibleIf(text.isNotEmpty())
         }
 
-        binding.mainMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
+        binding.mainMenu.onMenuItemClickListener = menuClick@ { menuItem ->
             when (menuItem.itemId) {
                 R.id.search -> binding.mainMenu.openSearch()
                 R.id.sort -> showSortingDialog()
@@ -525,9 +544,9 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 R.id.set_as_default_folder -> setAsDefaultFolder()
                 R.id.settings -> launchSettings()
                 R.id.about -> launchAbout()
-                else -> return@setOnMenuItemClickListener false
+                else -> return@menuClick false
             }
-            return@setOnMenuItemClickListener true
+            return@menuClick true
         }
     }
 
@@ -540,6 +559,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
     private fun storeStateVariables() {
         mStoredTextColor = getProperTextColor()
+        mStoredBackgroundColor = getProperBackgroundColor()
         mStoredPrimaryColor = getProperPrimaryColor()
         config.apply {
             mStoredAnimateGifs = animateGifs
@@ -863,6 +883,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private fun setupGridLayoutManager() {
         val layoutManager = binding.directoriesGrid.layoutManager as MyGridLayoutManager
         if (config.scrollHorizontally) {
+            binding.mainMenu.resetCollapse()
             layoutManager.orientation = RecyclerView.HORIZONTAL
             binding.directoriesRefreshLayout.layoutParams =
                 RelativeLayout.LayoutParams(
@@ -882,6 +903,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     }
 
     private fun setupListLayoutManager() {
+        binding.mainMenu.resetCollapse()
         val layoutManager = binding.directoriesGrid.layoutManager as MyGridLayoutManager
         layoutManager.spanCount = 1
         layoutManager.orientation = RecyclerView.VERTICAL

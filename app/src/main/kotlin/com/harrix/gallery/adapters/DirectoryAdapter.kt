@@ -3,9 +3,12 @@ package com.harrix.gallery.adapters
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
+import android.graphics.drawable.InsetDrawable
 import android.text.TextUtils
 import android.view.Menu
 import android.view.MotionEvent
@@ -13,6 +16,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.ColorUtils
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -111,6 +116,7 @@ import com.harrix.gallery.models.AlbumCover
 import com.harrix.gallery.models.Directory
 import java.io.File
 import java.util.Collections
+import kotlin.math.roundToInt
 
 class DirectoryAdapter(
     activity: BaseSimpleActivity,
@@ -173,6 +179,9 @@ class DirectoryAdapter(
 
     override fun onBindViewHolder(holder: MyRecyclerViewAdapter.ViewHolder, position: Int) {
         val dir = dirs.getOrNull(position) ?: return
+        if (useRoundedLayout) {
+            applyRoundedCardSpacing(holder.itemView, position)
+        }
         holder.bindView(dir, true, !isPickIntent) { itemView, adapterPosition ->
             setupView(itemView, dir, holder)
         }
@@ -864,6 +873,22 @@ class DirectoryAdapter(
 
     private fun setupView(view: View, directory: Directory, holder: ViewHolder) {
         val isSelected = selectedKeys.contains(directory.path.hashCode())
+        val cardCornerRadius = resources.getDimension(R.dimen.album_corner_radius)
+        val cardSurfaceColor = ColorUtils.blendARGB(backgroundColor, textColor, 0.05f)
+        if (useRoundedLayout) {
+            view.setRoundedSurfaceBackground(cardSurfaceColor, cardCornerRadius)
+            view.clipToOutline = true
+            val border = view.findViewById<View>(R.id.dir_border)
+            if (border != null) {
+                val borderColor = if (isSelected) properPrimaryColor else Color.WHITE
+                val borderWidth = if (isSelected) 3f * resources.displayMetrics.density else 1f * resources.displayMetrics.density
+                val borderKey = "$isSelected:$properPrimaryColor"
+                if (border.getTag(R.id.rounded_bg_color_tag) != borderKey) {
+                    border.background = folderCardBorderDrawable(borderWidth, borderColor, cardCornerRadius)
+                    border.setTag(R.id.rounded_bg_color_tag, borderKey)
+                }
+            }
+        }
         bindItem(view).apply {
             dirPath?.text = "${directory.path.substringBeforeLast("/")}/"
             val thumbnailType = when {
@@ -886,11 +911,10 @@ class DirectoryAdapter(
 
             if (lockedFolderPaths.contains(directory.path)) {
                 dirLock.beVisible()
-                val backgroundColor = root.context.getProperBackgroundColor()
                 dirLock.background = if (useRoundedLayout) {
                     GradientDrawable().apply {
                         setColor(backgroundColor)
-                        cornerRadius = resources.getDimension(R.dimen.album_corner_radius)
+                        cornerRadius = cardCornerRadius
                     }
                 } else {
                     ColorDrawable(backgroundColor)
@@ -904,7 +928,11 @@ class DirectoryAdapter(
                     else -> ROUNDED_CORNERS_NONE
                 }
 
-                if (dirThumbnail.getTag(R.id.thumbnail_style_tag) != roundedCorners) {
+                if (useRoundedLayout) {
+                    dirThumbnail.setRoundedSurfaceBackground(cardSurfaceColor, cardCornerRadius)
+                    dirThumbnail.clipToOutline = true
+                    dirThumbnail.setTag(R.id.thumbnail_style_tag, ROUNDED_CORNERS_BIG)
+                } else if (dirThumbnail.getTag(R.id.thumbnail_style_tag) != roundedCorners) {
                     dirThumbnail.setBackgroundResource(
                         when (roundedCorners) {
                             ROUNDED_CORNERS_SMALL -> R.drawable.placeholder_rounded_small
@@ -918,13 +946,14 @@ class DirectoryAdapter(
                     dirThumbnail.setTag(R.id.thumbnail_style_tag, roundedCorners)
                 }
 
-                dirThumbnail.applyMetallicThumbnailOutline(
-                    when {
-                        isListViewType -> resources.getDimension(R.dimen.rounded_corner_radius_small)
-                        useRoundedLayout -> resources.getDimension(R.dimen.album_corner_radius)
-                        else -> 0f
-                    }
-                )
+                if (!useRoundedLayout) {
+                    dirThumbnail.applyMetallicThumbnailOutline(
+                        when {
+                            isListViewType -> resources.getDimension(R.dimen.rounded_corner_radius_small)
+                            else -> 0f
+                        }
+                    )
+                }
 
                 activity.loadImage(
                     type = thumbnailType,
@@ -936,7 +965,7 @@ class DirectoryAdapter(
                     roundCorners = roundedCorners,
                     signature = directory.getKey(),
                     cornerRadius = if (roundedCorners == ROUNDED_CORNERS_BIG) {
-                        resources.getDimension(R.dimen.album_corner_radius).toInt()
+                        cardCornerRadius.toInt()
                     } else {
                         null
                     },
@@ -974,7 +1003,13 @@ class DirectoryAdapter(
 
             dirName.text = nameCount
 
-            if (isListViewType || useRoundedLayout) {
+            if (useRoundedLayout) {
+                val cardText = Color.WHITE
+                val cardCount = 0xB3FFFFFF.toInt()
+                dirName.setTextColor(cardText)
+                photoCnt.setTextColor(cardCount)
+                dirLocation.applyColorFilter(cardCount)
+            } else if (isListViewType) {
                 photoCnt.setTextColor(textColor)
                 dirName.setTextColor(textColor)
                 dirLocation.applyColorFilter(textColor)
@@ -1031,6 +1066,44 @@ class DirectoryAdapter(
             useRoundedLayout -> DirectoryItemGridRoundedCornersBinding.bind(view).toItemBinding()
             else -> DirectoryItemGridSquareBinding.bind(view).toItemBinding()
         }
+    }
+
+    private fun applyRoundedCardSpacing(view: View, position: Int) {
+        val spanCount = (recyclerView.layoutManager as? GridLayoutManager)?.spanCount ?: 2
+        val column = position % spanCount
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val side = resources.getDimensionPixelSize(R.dimen.album_grid_side_margin)
+        val halfGap = (resources.getDimension(R.dimen.album_grid_gap) / 2f).roundToInt()
+        val marginStart = if (column == 0) side else halfGap
+        val marginEnd = if (column == spanCount - 1) side else halfGap
+        if (lp.marginStart != marginStart || lp.marginEnd != marginEnd) {
+            lp.marginStart = marginStart
+            lp.marginEnd = marginEnd
+            view.layoutParams = lp
+        }
+    }
+
+    private fun View.setRoundedSurfaceBackground(color: Int, cornerRadiusPx: Float) {
+        if (getTag(R.id.rounded_bg_color_tag) == color && background is GradientDrawable) {
+            return
+        }
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(color)
+            cornerRadius = cornerRadiusPx
+        }
+        setTag(R.id.rounded_bg_color_tag, color)
+    }
+
+    private fun folderCardBorderDrawable(strokePx: Float, color: Int, cornerRadiusPx: Float): Drawable {
+        val inset = strokePx / 2f
+        val border = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = (cornerRadiusPx - inset).coerceAtLeast(0f)
+            setColor(Color.TRANSPARENT)
+            setStroke(strokePx.roundToInt().coerceAtLeast(1), color)
+        }
+        return InsetDrawable(border, inset.roundToInt())
     }
 }
 
