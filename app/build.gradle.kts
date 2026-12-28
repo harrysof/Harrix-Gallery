@@ -155,6 +155,10 @@ android {
             enableSplit = false
         }
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 if (abiSplits) {
@@ -218,4 +222,5 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     detektPlugins(libs.compose.detekt)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

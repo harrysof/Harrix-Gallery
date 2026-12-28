@@ -29,15 +29,7 @@ abstract class GalleryDatabase : RoomDatabase() {
             if (db == null) {
                 synchronized(GalleryDatabase::class) {
                     if (db == null) {
-                        db = Room.databaseBuilder(context.applicationContext, GalleryDatabase::class.java, "gallery.db")
-                            .fallbackToDestructiveMigration()
-                            .addMigrations(MIGRATION_4_5)
-                            .addMigrations(MIGRATION_5_6)
-                            .addMigrations(MIGRATION_6_7)
-                            .addMigrations(MIGRATION_7_8)
-                            .addMigrations(MIGRATION_8_9)
-                            .addMigrations(MIGRATION_9_10)
-                            .build()
+                        db = databaseBuilder(context.applicationContext, "gallery.db").build()
                     }
                 }
             }
@@ -50,6 +42,10 @@ abstract class GalleryDatabase : RoomDatabase() {
             }
             db = null
         }
+
+        internal fun databaseBuilder(context: Context, name: String) =
+            Room.databaseBuilder(context, GalleryDatabase::class.java, name)
+                .addMigrations(*MIGRATIONS)
 
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(database: SupportSQLiteDatabase) {
@@ -91,5 +87,14 @@ abstract class GalleryDatabase : RoomDatabase() {
                 database.execSQL("ALTER TABLE media ADD COLUMN media_store_id INTEGER default 0 NOT NULL")
             }
         }
+
+        internal val MIGRATIONS = arrayOf(
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9,
+            MIGRATION_9_10,
+        )
     }
 }
