@@ -1,5 +1,6 @@
 package com.harrix.gallery.views
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -11,6 +12,7 @@ import kotlin.math.abs
  * Bottom details panel container that allows dragging the panel down from anywhere on
  * the panel (including clickable children), without stealing normal taps or clicks.
  */
+@SuppressLint("ClickableViewAccessibility")
 class SwipeDismissSheetLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,

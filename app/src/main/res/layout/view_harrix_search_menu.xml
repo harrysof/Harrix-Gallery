@@ -38,7 +38,7 @@
                 android:padding="13dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_arrow_left_vector"
-                android:tint="?attr/colorControlNormal" />
+                app:tint="?attr/colorControlNormal" />
 
             <FrameLayout
                 android:id="@+id/search_pill"
@@ -76,7 +76,7 @@
                     android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_cross_vector"
-                    android:tint="?attr/colorControlNormal"
+                    app:tint="?attr/colorControlNormal"
                     android:visibility="gone" />
 
             </FrameLayout>
@@ -102,7 +102,7 @@
                 android:padding="13dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_cross_vector"
-                android:tint="?attr/colorControlNormal" />
+                app:tint="?attr/colorControlNormal" />
 
             <TextView
                 android:id="@+id/selection_title"

@@ -1,5 +1,6 @@
 package com.harrix.gallery.views
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PointF
 import android.util.AttributeSet
@@ -17,6 +18,7 @@ import kotlin.math.min
  * recognizes the double tap on the second ACTION_DOWN, completes the internal gesture
  * bookkeeping immediately, and starts a shorter interruptible ease-out zoom.
  */
+@SuppressLint("ClickableViewAccessibility")
 class HarrixSubsamplingScaleImageView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null

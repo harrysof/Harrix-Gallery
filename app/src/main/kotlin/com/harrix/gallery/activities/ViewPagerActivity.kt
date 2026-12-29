@@ -1621,6 +1621,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         return true
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupDetailsSheet() {
         val sheet = binding.mediaDetailsSheet
         val sheetRoot = sheet.root
@@ -1827,6 +1828,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         }
     }
 
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (mDetailsSheetVisible) {

@@ -1,5 +1,6 @@
 package com.harrix.gallery.helpers
 
+import android.annotation.SuppressLint
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -163,6 +164,7 @@ fun View.setSelectionCheckVisible(visible: Boolean) {
     }
 }
 
+@SuppressLint("ClickableViewAccessibility")
 fun View.applyPressScale() {
     setOnTouchListener { view, event ->
         when (event.actionMasked) {
