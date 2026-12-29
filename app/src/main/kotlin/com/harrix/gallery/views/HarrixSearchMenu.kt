@@ -28,6 +28,9 @@ import com.harrix.gallery.R
 import com.harrix.gallery.databinding.ViewHarrixSearchMenuBinding
 import com.harrix.gallery.helpers.HxMotion
 import com.harrix.gallery.helpers.SelectionHeader
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.rippleDrawable
+import com.harrix.gallery.helpers.roundedDrawable
 
 /**
  * Atelier Noir top bar: a roomy large-title toolbar that morphs into a rounded inline
@@ -279,8 +282,10 @@ class HarrixSearchMenu @JvmOverloads constructor(
     }
 
     fun updateColors() {
-        val backgroundColor = context.getProperBackgroundColor()
-        val contrastColor = backgroundColor.getContrastColor()
+        val palette = context.hxPalette()
+        val backgroundColor = palette.background
+        val contrastColor = palette.text
+        val density = resources.displayMetrics.density
 
         setBackgroundColor(backgroundColor)
         (context as? BaseSimpleActivity)?.updateTopBarColors(this, backgroundColor)
@@ -300,19 +305,28 @@ class HarrixSearchMenu @JvmOverloads constructor(
         binding.topToolbar.menu.findItem(R.id.search)?.icon?.applyColorFilter(contrastColor)
 
         binding.searchBackIcon.applyColorFilter(contrastColor)
+        binding.searchBackIcon.scaleX = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1f else 1f
         binding.searchClearIcon.applyColorFilter(contrastColor)
+        binding.searchBackIcon.background = palette.rippleDrawable(
+            fillAlpha = 0.88f,
+            oval = true,
+            density = density,
+        )
+        binding.searchClearIcon.background = palette.rippleDrawable(
+            fillAlpha = 0.40f,
+            oval = true,
+            bordered = false,
+            density = density,
+        )
         binding.searchEditText.setTextColor(contrastColor)
-        binding.searchEditText.setHintTextColor(contrastColor.adjustAlpha(MEDIUM_ALPHA))
+        binding.searchEditText.setHintTextColor(palette.fill(palette.text, 0.62f))
 
-        val surface = ColorUtils.blendARGB(backgroundColor, contrastColor, 0.08f)
-        val hairline = ColorUtils.blendARGB(backgroundColor, contrastColor, 0.14f)
-        val pill = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = 24f * resources.displayMetrics.density
-            setColor(surface)
-            setStroke((1f * resources.displayMetrics.density + 0.5f).toInt(), hairline)
-        }
-        binding.searchPill.background = pill
+        binding.searchPill.background = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.85f),
+            cornerRadiusPx = 28f * density,
+            strokeColor = palette.border,
+            strokeWidthPx = density,
+        )
         val iconTint = ColorStateList.valueOf(contrastColor)
         binding.searchBackIcon.imageTintList = iconTint
         binding.searchClearIcon.imageTintList = iconTint
@@ -321,20 +335,20 @@ class HarrixSearchMenu @JvmOverloads constructor(
     }
 
     private fun updateSelectionHeaderColors() {
-        val backgroundColor = context.getProperBackgroundColor()
-        val contrastColor = backgroundColor.getContrastColor()
-        val primaryColor = context.getProperPrimaryColor()
+        val palette = context.hxPalette()
         val density = resources.displayMetrics.density
 
-        binding.selectionTitle.setTextColor(contrastColor)
-        binding.selectionClose.applyColorFilter(contrastColor)
-        binding.selectionSelectAll.setTextColor(primaryColor)
-        val pill = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = 999f * density
-            setColor(ColorUtils.blendARGB(backgroundColor, contrastColor, 0.08f))
-            setStroke((0.8f * density).toInt().coerceAtLeast(1), ColorUtils.blendARGB(backgroundColor, contrastColor, 0.14f))
-        }
-        binding.selectionSelectAll.background = pill
+        binding.selectionTitle.setTextColor(palette.text)
+        binding.selectionClose.applyColorFilter(palette.text)
+        binding.selectionClose.background = palette.rippleDrawable(
+            fillAlpha = 0.88f,
+            oval = true,
+            density = density,
+        )
+        binding.selectionSelectAll.setTextColor(palette.text)
+        binding.selectionSelectAll.background = palette.rippleDrawable(
+            fillAlpha = 0.88f,
+            density = density,
+        )
     }
 }

@@ -1,8 +1,10 @@
 package com.harrix.gallery.helpers
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import org.fossify.commons.extensions.getContrastColor
@@ -114,4 +116,26 @@ fun View.applyHxPill(fillAlpha: Float = 0.92f, border: Boolean = true) {
     applyHxSurface(fillAlpha = fillAlpha, radiusDp = 999f, border = border)
 }
 
-fun Context.hxColor(color: Int): Int = color
+fun HxPalette.rippleDrawable(
+    fillAlpha: Float = 0.88f,
+    radiusDp: Float = 999f,
+    oval: Boolean = false,
+    bordered: Boolean = true,
+    density: Float = 1f,
+): RippleDrawable {
+    val radiusPx = radiusDp * density
+    val content = roundedDrawable(
+        fillColor = surfaceFill(fillAlpha),
+        cornerRadiusPx = radiusPx,
+        strokeColor = if (bordered) border else null,
+        strokeWidthPx = if (bordered) density else 0f,
+    ).apply {
+        if (oval) shape = GradientDrawable.OVAL
+    }
+    val mask = GradientDrawable().apply {
+        shape = if (oval) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
+        if (!oval) cornerRadius = radiusPx
+        setColor(Color.WHITE)
+    }
+    return RippleDrawable(ColorStateList.valueOf(fill(text, 0.14f)), content, mask)
+}

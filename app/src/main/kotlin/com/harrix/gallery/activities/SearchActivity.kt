@@ -8,6 +8,8 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.installPressFeedback
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.views.MyGridLayoutManager
@@ -47,6 +49,7 @@ class SearchActivity : SimpleActivity(), MediaOperationsListener {
             padBottomImeAndSystem = listOf(binding.searchGrid)
         )
         binding.searchEmptyTextPlaceholder.setTextColor(getProperTextColor())
+        binding.searchGrid.installPressFeedback(useSpring = true)
         getAllMedia()
         binding.searchFastscroller.updateColors(getProperPrimaryColor())
     }
@@ -54,6 +57,13 @@ class SearchActivity : SimpleActivity(), MediaOperationsListener {
     override fun onResume() {
         super.onResume()
         updateMenuColors()
+    }
+
+    private fun updateSurfaceColors() {
+        val palette = hxPalette()
+        binding.searchCoordinator.setBackgroundColor(palette.background)
+        binding.searchEmptyTextPlaceholder.setTextColor(palette.text)
+        binding.searchFastscroller.updateColors(palette.accent)
     }
 
     override fun onDestroy() {
@@ -102,6 +112,7 @@ class SearchActivity : SimpleActivity(), MediaOperationsListener {
 
     private fun updateMenuColors() {
         binding.searchMenu.updateColors()
+        updateSurfaceColors()
     }
 
     private fun textChanged(text: String) {

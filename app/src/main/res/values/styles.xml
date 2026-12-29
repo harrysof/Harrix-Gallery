@@ -55,6 +55,12 @@
         <item name="android:letterSpacing">-0.01</item>
     </style>
 
+    <style name="Harrix.TextAppearance.LargeTitle" parent="">
+        <item name="android:textSize">32sp</item>
+        <item name="android:fontFamily">@font/manrope_bold</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
     <style name="Harrix.TextAppearance.ViewerTitle" parent="">
         <item name="android:textSize">16sp</item>
         <item name="android:fontFamily">@font/manrope_semibold</item>

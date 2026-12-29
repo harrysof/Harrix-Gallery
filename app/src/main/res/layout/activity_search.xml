@@ -20,14 +20,16 @@
             android:id="@+id/search_empty_text_placeholder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:alpha="0.8"
-            android:gravity="center_horizontal"
-            android:paddingStart="@dimen/activity_margin"
-            android:paddingTop="@dimen/activity_margin"
-            android:paddingEnd="@dimen/activity_margin"
+            android:alpha="0.72"
+            android:fontFamily="@font/manrope_semibold"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:paddingStart="24dp"
+            android:paddingTop="24dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="12dp"
             android:text="@string/no_media_with_filters"
-            android:textSize="@dimen/bigger_text_size"
-            android:textStyle="italic"
+            android:textSize="16sp"
             android:visibility="gone" />
 
         <com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
@@ -39,6 +41,8 @@
                 android:id="@+id/search_grid"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingTop="4dp"
                 android:scrollbars="none"
                 app:layoutManager="org.fossify.commons.views.MyGridLayoutManager"
                 app:spanCount="@integer/media_columns_vertical_scroll" />

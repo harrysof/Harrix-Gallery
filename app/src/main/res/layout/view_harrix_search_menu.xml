@@ -5,19 +5,19 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="68dp">
+        android:layout_height="72dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/top_toolbar"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@android:color/transparent"
-            android:paddingStart="12dp"
+            android:paddingStart="8dp"
             android:paddingEnd="4dp"
             app:contentInsetStart="4dp"
             app:contentInsetStartWithNavigation="4dp"
             app:contentInsetEnd="0dp"
-            app:titleTextAppearance="@style/Harrix.TextAppearance.ToolbarTitle" />
+            app:titleTextAppearance="@style/Harrix.TextAppearance.LargeTitle" />
 
         <LinearLayout
             android:id="@+id/search_bar_container"
@@ -25,7 +25,7 @@
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
+            android:paddingStart="8dp"
             android:paddingEnd="12dp"
             android:visibility="gone">
 
@@ -43,8 +43,8 @@
             <FrameLayout
                 android:id="@+id/search_pill"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="2dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/hx_search_pill">
 
@@ -60,20 +60,20 @@
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:maxLines="1"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="44dp"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="52dp"
                     android:singleLine="true"
-                    android:textSize="15sp" />
+                    android:textSize="16sp" />
 
                 <ImageButton
                     android:id="@+id/search_clear_icon"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_gravity="end|center_vertical"
                     android:layout_marginEnd="4dp"
                     android:background="@drawable/hx_ripple_circle"
                     android:contentDescription="@string/clear_search"
-                    android:padding="10dp"
+                    android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_cross_vector"
                     android:tint="?attr/colorControlNormal"
@@ -89,17 +89,17 @@
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingEnd="14dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp"
             android:visibility="gone">
 
             <ImageButton
                 android:id="@+id/selection_close"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/hx_ripple_circle"
                 android:contentDescription="@string/close"
-                android:padding="11dp"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_cross_vector"
                 android:tint="?attr/colorControlNormal" />
@@ -108,27 +108,28 @@
                 android:id="@+id/selection_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="@font/manrope_bold"
                 android:letterSpacing="-0.02"
                 android:maxLines="1"
                 android:textColor="?attr/colorControlNormal"
-                android:textSize="25sp"
+                android:textSize="24sp"
                 tools:text="3 selected" />
 
             <TextView
                 android:id="@+id/selection_select_all"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/hx_ripple_circle"
+                android:layout_height="48dp"
+                android:background="@drawable/hx_ripple_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/manrope_semibold"
                 android:gravity="center"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:minWidth="48dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
                 android:text="@string/selection_select_all"
                 android:textColor="?attr/colorControlNormal"
                 android:textSize="13sp" />
