@@ -40,7 +40,7 @@ object HxMotion {
     fun transitionsEnabled(context: Context): Boolean =
         animationsEnabled(context) && transitionScale(context) > 0f
 
-    fun spring(): SpringForce = SpringForce()
+    fun spring(finalPosition: Float): SpringForce = SpringForce(finalPosition)
         .setStiffness(SPRING_STIFFNESS)
         .setDampingRatio(SPRING_DAMPING)
 
@@ -133,7 +133,7 @@ object HxMotion {
             }
         }
         return SpringAnimation(view, property, target).apply {
-            spring = HxMotion.spring()
+            spring = spring(target)
             if (animationsEnabled(view.context)) {
                 start()
             }

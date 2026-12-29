@@ -41,11 +41,11 @@ fun RecyclerView.installPressFeedback(useSpring: Boolean = false) {
         }
         cancelSprings()
         springX = SpringAnimation(child, DynamicAnimation.SCALE_X, target).apply {
-            spring = HxMotion.spring()
+            spring = HxMotion.spring(target)
             start()
         }
         springY = SpringAnimation(child, DynamicAnimation.SCALE_Y, target).apply {
-            spring = HxMotion.spring()
+            spring = HxMotion.spring(target)
             start()
         }
     }

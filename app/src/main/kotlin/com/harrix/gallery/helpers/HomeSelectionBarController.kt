@@ -353,7 +353,7 @@ class HomeSelectionBarController(
             fadeAnimation?.start()
             slideAnimation = SpringAnimation(composeView, DynamicAnimation.TRANSLATION_Y, 0f).apply {
                 setStartValue(offset)
-                spring = HxMotion.spring()
+                spring = HxMotion.spring(0f)
                 start()
             }
         } else {
@@ -380,7 +380,7 @@ class HomeSelectionBarController(
                 .withEndAction { finishHide() }
             fadeAnimation?.start()
             slideAnimation = SpringAnimation(composeView, DynamicAnimation.TRANSLATION_Y, offset).apply {
-                spring = HxMotion.spring()
+                spring = HxMotion.spring(offset)
                 addEndListener { _, _, _, _ ->
                     if (!barShown) finishHide()
                 }
