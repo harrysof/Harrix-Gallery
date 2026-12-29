@@ -2,42 +2,32 @@ package com.harrix.gallery.helpers
 
 import android.graphics.Canvas
 import android.graphics.ColorFilter
-import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.drawable.Drawable
 
 /**
- * Very thin grey metallic hairline used around album covers and media thumbnails.
- * Drawn as a view overlay so it follows rounded corners without changing bitmap decoding.
+ * Subtle 1dp hairline drawn over rounded thumbnails. A faint dark outer edge plus a soft
+ * light inner edge keeps the border legible over both bright and dark photos.
  */
 class MetallicOutlineDrawable(density: Float, val cornerRadius: Float) : Drawable() {
-    private val strokeWidth = (0.8f * density).coerceAtLeast(1f)
+    private val strokeWidth = (1f * density).coerceAtLeast(1f)
     private val rect = RectF()
-    private val shaderMatrix = Matrix()
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val darkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         this.strokeWidth = this@MetallicOutlineDrawable.strokeWidth
+        color = 0x33000000
     }
-    private val gradient = LinearGradient(
-        0f, 0f, 1f, 1f,
-        intArrayOf(
-            0xB39AA0AB.toInt(), 0xFFE6EAF2.toInt(), 0x99838894.toInt(),
-            0xFFD4DAE3.toInt(), 0xB38F95A1.toInt()
-        ),
-        floatArrayOf(0f, 0.24f, 0.48f, 0.74f, 1f),
-        Shader.TileMode.CLAMP
-    )
+    private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        this.strokeWidth = (0.75f * density).coerceAtLeast(1f)
+        color = 0x38FFFFFF
+    }
 
     override fun draw(canvas: Canvas) {
         val bounds = bounds
         if (bounds.isEmpty) return
-        shaderMatrix.setScale(bounds.width().toFloat(), bounds.height().toFloat())
-        gradient.setLocalMatrix(shaderMatrix)
-        paint.shader = gradient
         val inset = strokeWidth / 2f
         rect.set(
             bounds.left + inset,
@@ -45,16 +35,21 @@ class MetallicOutlineDrawable(density: Float, val cornerRadius: Float) : Drawabl
             bounds.right - inset,
             bounds.bottom - inset
         )
-        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+        canvas.drawRoundRect(rect, cornerRadius, cornerRadius, darkPaint)
+        val inner = strokeWidth * 0.75f
+        rect.inset(inner, inner)
+        canvas.drawRoundRect(rect, (cornerRadius - inner).coerceAtLeast(0f), (cornerRadius - inner).coerceAtLeast(0f), lightPaint)
     }
 
     override fun setAlpha(alpha: Int) {
-        paint.alpha = alpha
+        darkPaint.alpha = (0x33 * alpha / 255)
+        lightPaint.alpha = (0x38 * alpha / 255)
         invalidateSelf()
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
-        paint.colorFilter = colorFilter
+        darkPaint.colorFilter = colorFilter
+        lightPaint.colorFilter = colorFilter
         invalidateSelf()
     }
 

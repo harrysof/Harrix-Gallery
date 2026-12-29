@@ -90,6 +90,8 @@ import com.harrix.gallery.helpers.ROUNDED_CORNERS_NONE
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_SMALL
 import com.harrix.gallery.helpers.SHOW_ALL
 import com.harrix.gallery.helpers.SelectionAdapterActions
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.hxPanelDrawable
 import com.harrix.gallery.helpers.setSelectionCheckVisible
 import com.harrix.gallery.helpers.SHOW_FAVORITES
 import com.harrix.gallery.helpers.SHOW_RECYCLE_BIN
@@ -796,6 +798,13 @@ class MediaAdapter(
 
             if (isListViewType) {
                 mediaItemHolder.isSelected = isSelected
+                val surfaceColor = activity.hxPalette().surface
+                val bgTag = if (isSelected) "list:${surfaceColor}:${activity.hxPalette().accent}" else "list:$surfaceColor:0"
+                if (mediaItemHolder.getTag(R.id.rounded_bg_color_tag) != bgTag) {
+                    mediaItemHolder.background = activity.hxPanelDrawable(fillAlpha = 0.92f, radiusDp = 24f, border = true)
+                    mediaItemHolder.clipToOutline = true
+                    mediaItemHolder.setTag(R.id.rounded_bg_color_tag, bgTag)
+                }
             }
 
             var path = medium.path

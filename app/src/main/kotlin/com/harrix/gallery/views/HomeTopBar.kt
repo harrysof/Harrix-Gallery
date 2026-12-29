@@ -23,6 +23,7 @@ import com.harrix.gallery.compose.HomeTopBarContent
 import com.harrix.gallery.compose.HomeTopBarMenuState
 import com.harrix.gallery.compose.resolveHarrixColors
 import org.fossify.commons.activities.BaseSimpleActivity
+import com.harrix.gallery.helpers.SelectionHeader
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.views.MyAppBarLayout
 
@@ -34,12 +35,12 @@ class HomeTopBar @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
-) : MyAppBarLayout(context, attrs, defStyleAttr) {
+) : MyAppBarLayout(context, attrs, defStyleAttr), SelectionHeader {
 
     var isSearchOpen by mutableStateOf(false)
         private set
 
-    var isSelectionMode by mutableStateOf(false)
+    override var isSelectionMode by mutableStateOf(false)
         private set
 
     var onSearchOpenListener: (() -> Unit)? = null
@@ -47,8 +48,8 @@ class HomeTopBar @JvmOverloads constructor(
     var onSearchTextChangedListener: ((text: String) -> Unit)? = null
     var onNavigateBackClickListener: (() -> Unit)? = null
     var onSearchBackPressedListener: (() -> Unit)? = null
-    var onSelectionCloseListener: (() -> Unit)? = null
-    var onSelectionSelectAllListener: (() -> Unit)? = null
+    override var onSelectionCloseListener: (() -> Unit)? = null
+    override var onSelectionSelectAllListener: (() -> Unit)? = null
     var onMenuItemClickListener: ((MenuItem) -> Boolean)? = null
 
     private val toolbarView = MaterialToolbar(context).apply {
@@ -145,19 +146,19 @@ class HomeTopBar @JvmOverloads constructor(
         }
     }
 
-    fun enterSelectionMode() {
+    override fun enterSelectionMode() {
         if (isSearchOpen) {
             closeSearch()
         }
         isSelectionMode = true
     }
 
-    fun exitSelectionMode() {
+    override fun exitSelectionMode() {
         if (!isSelectionMode) return
         isSelectionMode = false
     }
 
-    fun updateSelectionState(count: Int, allSelected: Boolean, canSelectAll: Boolean) {
+    override fun updateSelectionState(count: Int, allSelected: Boolean, canSelectAll: Boolean) {
         selectionCount = count
         selectionAllSelected = allSelected
         selectionCanSelectAll = canSelectAll

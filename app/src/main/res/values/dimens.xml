@@ -38,7 +38,7 @@
     <dimen name="album_grid_gap">10dp</dimen>
     <dimen name="album_grid_inner_padding">16dp</dimen>
     <!-- Atelier shapes and rhythm -->
-    <dimen name="hx_radius_photo">12dp</dimen>
+    <dimen name="hx_radius_photo">8dp</dimen>
     <dimen name="hx_radius_album">24dp</dimen>
     <dimen name="hx_radius_card">20dp</dimen>
     <dimen name="hx_radius_sheet">28dp</dimen>

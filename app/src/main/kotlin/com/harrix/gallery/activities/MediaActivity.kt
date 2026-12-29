@@ -27,6 +27,7 @@ import org.fossify.commons.extensions.getFilenameFromPath
 import org.fossify.commons.extensions.getIsPathDirectory
 import org.fossify.commons.extensions.getLatestMediaByDateId
 import org.fossify.commons.extensions.getLatestMediaId
+import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.getTimeFormat
@@ -59,7 +60,7 @@ import com.harrix.gallery.adapters.MediaAdapter
 import com.harrix.gallery.asynctasks.GetMediaAsynctask
 import com.harrix.gallery.databases.GalleryDatabase
 import com.harrix.gallery.databinding.ActivityMediaBinding
-import com.harrix.gallery.helpers.SelectionBarController
+import com.harrix.gallery.helpers.HomeSelectionBarController
 import com.harrix.gallery.helpers.SelectionKind
 import com.harrix.gallery.dialogs.ChangeGroupingDialog
 import com.harrix.gallery.dialogs.ChangeSortingDialog
@@ -151,12 +152,12 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     private var mStoredPrimaryColor = 0
     private var mStoredThumbnailSpacing = 0
 
-    private var mSelectionBar: SelectionBarController? = null
+    private var mSelectionBar: HomeSelectionBarController? = null
     private val binding by viewBinding(ActivityMediaBinding::inflate)
 
     override fun onCreateSelectionActionMode(callback: android.view.ActionMode.Callback): android.view.ActionMode? {
         val adapter = getMediaAdapter() ?: return null
-        val controller = mSelectionBar ?: SelectionBarController(
+        val controller = mSelectionBar ?: HomeSelectionBarController(
             activity = this,
             coordinator = binding.root,
             topBar = binding.mediaMenu,
@@ -173,7 +174,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        binding.mediaGrid.installPressFeedback()
+        binding.mediaGrid.installPressFeedback(useSpring = true)
 
         intent.apply {
             mIsGetImageIntent = getBooleanExtra(GET_IMAGE_INTENT, false)
@@ -256,6 +257,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         refreshMenuItems()
 
+        binding.mediaCoordinator.setBackgroundColor(getProperBackgroundColor())
         binding.mediaFastscroller.updateColors(primaryColor)
         binding.mediaRefreshLayout.isEnabled = config.enablePullToRefresh
         getMediaAdapter()?.apply {

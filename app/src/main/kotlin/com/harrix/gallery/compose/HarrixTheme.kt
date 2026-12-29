@@ -64,8 +64,11 @@ fun resolveHarrixColors(context: Context): HarrixColors {
     val background = context.getProperBackgroundColor()
     val text = context.getProperTextColor()
     val accent = context.getProperPrimaryColor()
-    val surface = ColorUtils.blendARGB(background, text, 0.05f)
-    val surfaceHigh = ColorUtils.blendARGB(background, text, 0.09f)
+    val isDark = ColorUtils.calculateLuminance(background) < 0.5
+    val surface = ColorUtils.blendARGB(background, text, if (isDark) 0.06f else 0.05f)
+    val surfaceHigh = ColorUtils.blendARGB(background, text, if (isDark) 0.11f else 0.09f)
+    // A blend of background and text keeps the 1dp hairline visible on both dark and light themes.
+    val border = ColorUtils.blendARGB(background, text, if (isDark) 0.14f else 0.18f)
     return HarrixColors(
         background = Color(background),
         surface = Color(surface),
@@ -74,8 +77,8 @@ fun resolveHarrixColors(context: Context): HarrixColors {
         textMuted = Color(text).copy(alpha = 0.70f),
         accent = Color(accent),
         onAccent = Color(accent.getContrastColor()),
-        border = Color.White.copy(alpha = 0.10f),
-        isDark = ColorUtils.calculateLuminance(background) < 0.5,
+        border = Color(border),
+        isDark = isDark,
     )
 }
 

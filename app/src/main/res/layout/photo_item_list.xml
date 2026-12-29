@@ -4,15 +4,15 @@
     android:id="@+id/media_item_holder"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="12dp"
+    android:layout_marginStart="16dp"
     android:layout_marginTop="4dp"
-    android:layout_marginEnd="12dp"
+    android:layout_marginEnd="16dp"
     android:layout_marginBottom="4dp"
-    android:background="?attr/selectableItemBackground"
     android:clickable="true"
+    android:clipToOutline="true"
     android:focusable="true"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:foreground="?attr/selectableItemBackground"
+    android:padding="8dp">
 
     <org.fossify.commons.views.MySquareImageView
         android:id="@+id/medium_thumbnail"
@@ -57,13 +57,14 @@
         android:layout_toStartOf="@+id/medium_check"
         android:layout_toEndOf="@+id/medium_thumbnail"
         android:ellipsize="end"
-        android:fontFamily="@font/manrope_medium"
+        android:fontFamily="@font/manrope_semibold"
         android:gravity="center_vertical"
+        android:letterSpacing="-0.01"
         android:maxLines="2"
-        android:paddingStart="14dp"
+        android:paddingStart="16dp"
         android:paddingEnd="12dp"
         android:textColor="@android:color/white"
-        android:textSize="15sp"
+        android:textSize="16sp"
         tools:text="My photo" />
 
     <TextView

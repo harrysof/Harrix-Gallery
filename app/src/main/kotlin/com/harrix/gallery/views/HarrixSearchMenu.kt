@@ -27,6 +27,7 @@ import org.fossify.commons.views.MyAppBarLayout
 import com.harrix.gallery.R
 import com.harrix.gallery.databinding.ViewHarrixSearchMenuBinding
 import com.harrix.gallery.helpers.HxMotion
+import com.harrix.gallery.helpers.SelectionHeader
 
 /**
  * Atelier Noir top bar: a roomy large-title toolbar that morphs into a rounded inline
@@ -37,7 +38,7 @@ class HarrixSearchMenu @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : MyAppBarLayout(context, attrs, defStyleAttr) {
+) : MyAppBarLayout(context, attrs, defStyleAttr), SelectionHeader {
 
     var isSearchOpen = false
         private set
@@ -50,10 +51,10 @@ class HarrixSearchMenu @JvmOverloads constructor(
     var onSearchTextChangedListener: ((text: String) -> Unit)? = null
     var onNavigateBackClickListener: (() -> Unit)? = null
     var onSearchBackPressedListener: (() -> Unit)? = null
-    var onSelectionCloseListener: (() -> Unit)? = null
-    var onSelectionSelectAllListener: (() -> Unit)? = null
+    override var onSelectionCloseListener: (() -> Unit)? = null
+    override var onSelectionSelectAllListener: (() -> Unit)? = null
 
-    var isSelectionMode = false
+    override var isSelectionMode = false
         private set
 
     private val binding = ViewHarrixSearchMenuBinding.inflate(LayoutInflater.from(context), this)
@@ -107,7 +108,7 @@ class HarrixSearchMenu @JvmOverloads constructor(
         }
     }
 
-    fun enterSelectionMode() {
+    override fun enterSelectionMode() {
         if (isSearchOpen) {
             closeSearch()
         }
@@ -133,7 +134,7 @@ class HarrixSearchMenu @JvmOverloads constructor(
         updateSelectionHeaderColors()
     }
 
-    fun exitSelectionMode() {
+    override fun exitSelectionMode() {
         if (!isSelectionMode) return
         isSelectionMode = false
         binding.selectionHeader.animate().cancel()
@@ -156,7 +157,7 @@ class HarrixSearchMenu @JvmOverloads constructor(
         updateColors()
     }
 
-    fun updateSelectionState(count: Int, allSelected: Boolean, canSelectAll: Boolean) {
+    override fun updateSelectionState(count: Int, allSelected: Boolean, canSelectAll: Boolean) {
         binding.selectionTitle.text =
             context.resources.getQuantityString(R.plurals.selection_count, count, count)
         binding.selectionSelectAll.isVisible = canSelectAll

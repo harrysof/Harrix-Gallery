@@ -4,9 +4,9 @@ import android.content.Context
 import org.fossify.commons.models.RadioItem
 import com.harrix.gallery.R
 
-const val DEFAULT_THUMBNAIL_SPACING_DP = 4
+const val DEFAULT_THUMBNAIL_SPACING_DP = 3
 
-val THUMBNAIL_SPACING_OPTIONS = listOf(0, 2, 4, 6, 8, 12, 16, 24)
+val THUMBNAIL_SPACING_OPTIONS = listOf(0, 2, 3, 4, 6, 8, 12, 16, 24)
 
 fun thumbnailSpacingItems(context: Context): ArrayList<RadioItem> {
     return THUMBNAIL_SPACING_OPTIONS.mapTo(ArrayList()) { value ->

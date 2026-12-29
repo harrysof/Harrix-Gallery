@@ -28,7 +28,6 @@ import com.harrix.gallery.compose.HomeSelectionBarUiState
 import com.harrix.gallery.compose.SelectionActionUi
 import com.harrix.gallery.compose.resolveHarrixColors
 import com.harrix.gallery.extensions.config
-import com.harrix.gallery.views.HomeTopBar
 
 /**
  * Compose selection bar for the redesigned home screen. SelectionActionMode and adapter
@@ -38,7 +37,7 @@ import com.harrix.gallery.views.HomeTopBar
 class HomeSelectionBarController(
     private val activity: SimpleActivity,
     private val coordinator: CoordinatorLayout,
-    private val topBar: HomeTopBar,
+    private val topBar: SelectionHeader,
     private val recycler: androidx.recyclerview.widget.RecyclerView,
     private val kind: SelectionKind,
 ) : SelectionActionMode.Listener {
