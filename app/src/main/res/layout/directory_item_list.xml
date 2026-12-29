@@ -3,25 +3,27 @@
     android:id="@+id/dir_holder"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="10dp"
-    android:layout_marginTop="2dp"
-    android:layout_marginEnd="10dp"
-    android:layout_marginBottom="2dp"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="16dp"
+    android:layout_marginBottom="4dp"
     android:clickable="true"
+    android:clipToOutline="true"
     android:focusable="true"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:foreground="?attr/selectableItemBackground"
+    android:minHeight="96dp"
+    android:padding="12dp">
 
     <org.fossify.commons.views.MySquareImageView
         android:id="@+id/dir_thumbnail"
         android:layout_width="@dimen/list_view_folder_thumbnail_size"
-        android:layout_height="@dimen/list_view_folder_thumbnail_size" />
+        android:layout_height="@dimen/list_view_folder_thumbnail_size"
+        android:layout_centerVertical="true" />
 
     <ImageView
         android:id="@+id/dir_lock"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="@dimen/list_view_folder_thumbnail_size"
+        android:layout_height="@dimen/list_view_folder_thumbnail_size"
         android:layout_alignStart="@+id/dir_thumbnail"
         android:layout_alignTop="@+id/dir_thumbnail"
         android:layout_alignEnd="@+id/dir_thumbnail"
@@ -38,8 +40,8 @@
         android:layout_height="@dimen/selection_check_size"
         android:layout_alignParentTop="true"
         android:layout_alignParentEnd="true"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="12dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="4dp"
         android:background="@drawable/circle_background"
         android:contentDescription="@null"
         android:padding="5dp"
@@ -55,10 +57,10 @@
         android:fontFamily="@font/manrope_semibold"
         android:letterSpacing="-0.01"
         android:maxLines="1"
-        android:paddingStart="14dp"
+        android:paddingStart="16dp"
         android:paddingEnd="12dp"
         android:textColor="@android:color/white"
-        android:textSize="15sp" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/dir_path"
@@ -66,13 +68,12 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/dir_name"
         android:layout_alignStart="@+id/dir_name"
-        android:layout_marginEnd="@dimen/activity_margin"
-        android:alpha="0.5"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="12dp"
         android:ellipsize="end"
         android:fontFamily="@font/manrope_regular"
         android:maxLines="1"
-        android:paddingStart="14dp"
-        android:paddingTop="1dp"
+        android:paddingStart="16dp"
         android:paddingEnd="12dp"
         android:textColor="@android:color/white"
         android:textSize="12sp" />
@@ -83,8 +84,8 @@
         android:layout_height="wrap_content"
         android:layout_alignBaseline="@+id/dir_name"
         android:layout_toEndOf="@+id/dir_name"
-        android:alpha="0.55"
         android:fontFamily="@font/manrope_medium"
+        android:maxLines="1"
         android:textColor="@android:color/white"
         android:textSize="12sp" />
 
@@ -94,10 +95,10 @@
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
         android:layout_alignParentBottom="true"
-        android:layout_marginEnd="@dimen/medium_margin"
+        android:layout_marginEnd="8dp"
         android:gravity="end|bottom"
         android:orientation="horizontal"
-        android:paddingBottom="@dimen/tiny_margin">
+        android:paddingBottom="2dp">
 
         <ImageView
             android:id="@+id/dir_location"

@@ -102,6 +102,8 @@ import com.harrix.gallery.helpers.LOCATION_SD
 import com.harrix.gallery.helpers.PATH
 import com.harrix.gallery.helpers.RECYCLE_BIN
 import com.harrix.gallery.helpers.SelectionAdapterActions
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.roundedDrawable
 import com.harrix.gallery.helpers.setSelectionCheckVisible
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_BIG
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_NONE
@@ -873,21 +875,40 @@ class DirectoryAdapter(
 
     private fun setupView(view: View, directory: Directory, holder: ViewHolder) {
         val isSelected = selectedKeys.contains(directory.path.hashCode())
+        val palette = activity.hxPalette()
+        val density = resources.displayMetrics.density
         val cardCornerRadius = resources.getDimension(R.dimen.album_corner_radius)
         val cardSurfaceColor = ColorUtils.blendARGB(backgroundColor, textColor, 0.05f)
+        val mutedColor = palette.fill(palette.text, 0.62f)
         if (useRoundedLayout) {
             view.setRoundedSurfaceBackground(cardSurfaceColor, cardCornerRadius)
             view.clipToOutline = true
             val border = view.findViewById<View>(R.id.dir_border)
             if (border != null) {
-                val borderColor = if (isSelected) properPrimaryColor else Color.WHITE
-                val borderWidth = if (isSelected) 3f * resources.displayMetrics.density else 1f * resources.displayMetrics.density
-                val borderKey = "$isSelected:$properPrimaryColor"
+                val borderColor = if (isSelected) properPrimaryColor else palette.border
+                val borderWidth = if (isSelected) 3f * density else 1f * density
+                val borderKey = "$isSelected:$properPrimaryColor:${palette.border}"
                 if (border.getTag(R.id.rounded_bg_color_tag) != borderKey) {
                     border.background = folderCardBorderDrawable(borderWidth, borderColor, cardCornerRadius)
                     border.setTag(R.id.rounded_bg_color_tag, borderKey)
                 }
             }
+        } else if (isListViewType) {
+            view.background = palette.roundedDrawable(
+                fillColor = palette.surfaceFill(0.90f),
+                cornerRadiusPx = cardCornerRadius,
+                strokeColor = if (isSelected) palette.accent else palette.border,
+                strokeWidthPx = (if (isSelected) 2f else 1f) * density,
+            )
+            view.clipToOutline = true
+        } else {
+            val border = view.findViewById<View>(R.id.dir_border)
+            border?.background = palette.roundedDrawable(
+                fillColor = Color.TRANSPARENT,
+                cornerRadiusPx = 0f,
+                strokeColor = if (isSelected) palette.accent else palette.border,
+                strokeWidthPx = (if (isSelected) 3f else 1f) * density,
+            )
         }
         bindItem(view).apply {
             dirPath?.text = "${directory.path.substringBeforeLast("/")}/"
@@ -911,13 +932,16 @@ class DirectoryAdapter(
 
             if (lockedFolderPaths.contains(directory.path)) {
                 dirLock.beVisible()
-                dirLock.background = if (useRoundedLayout) {
-                    GradientDrawable().apply {
+                dirLock.background = when {
+                    useRoundedLayout -> GradientDrawable().apply {
                         setColor(backgroundColor)
                         cornerRadius = cardCornerRadius
                     }
-                } else {
-                    ColorDrawable(backgroundColor)
+                    isListViewType -> GradientDrawable().apply {
+                        setColor(backgroundColor)
+                        cornerRadius = resources.getDimension(R.dimen.rounded_corner_radius_small)
+                    }
+                    else -> ColorDrawable(backgroundColor)
                 }
                 dirLock.applyColorFilter(backgroundColor.getContrastColor())
             } else {
@@ -932,26 +956,22 @@ class DirectoryAdapter(
                     dirThumbnail.setRoundedSurfaceBackground(cardSurfaceColor, cardCornerRadius)
                     dirThumbnail.clipToOutline = true
                     dirThumbnail.setTag(R.id.thumbnail_style_tag, ROUNDED_CORNERS_BIG)
-                } else if (dirThumbnail.getTag(R.id.thumbnail_style_tag) != roundedCorners) {
-                    dirThumbnail.setBackgroundResource(
-                        when (roundedCorners) {
-                            ROUNDED_CORNERS_SMALL -> R.drawable.placeholder_rounded_small
-                            ROUNDED_CORNERS_BIG -> R.drawable.placeholder_rounded_album
-                            else -> R.drawable.placeholder_square
-                        }
+                } else if (isListViewType) {
+                    dirThumbnail.background = palette.roundedDrawable(
+                        fillColor = palette.surfaceHigh,
+                        cornerRadiusPx = resources.getDimension(R.dimen.rounded_corner_radius_small),
                     )
-                    // Clip the cover on the GPU using the rounded placeholder outline instead of
-                    // transforming the bitmap itself.
-                    dirThumbnail.clipToOutline = roundedCorners != ROUNDED_CORNERS_NONE
+                    dirThumbnail.clipToOutline = true
+                    dirThumbnail.setTag(R.id.thumbnail_style_tag, ROUNDED_CORNERS_SMALL)
+                } else if (dirThumbnail.getTag(R.id.thumbnail_style_tag) != roundedCorners) {
+                    dirThumbnail.background = placeholderSquarePalette(palette)
+                    dirThumbnail.clipToOutline = false
                     dirThumbnail.setTag(R.id.thumbnail_style_tag, roundedCorners)
                 }
 
-                if (!useRoundedLayout) {
+                if (!useRoundedLayout && isListViewType) {
                     dirThumbnail.applyMetallicThumbnailOutline(
-                        when {
-                            isListViewType -> resources.getDimension(R.dimen.rounded_corner_radius_small)
-                            else -> 0f
-                        }
+                        resources.getDimension(R.dimen.rounded_corner_radius_small)
                     )
                 }
 
@@ -1003,29 +1023,29 @@ class DirectoryAdapter(
 
             dirName.text = nameCount
 
-            if (useRoundedLayout) {
+            if (useRoundedLayout || (!isListViewType && !useRoundedLayout)) {
                 val cardText = Color.WHITE
                 val cardCount = 0xB3FFFFFF.toInt()
                 dirName.setTextColor(cardText)
                 photoCnt.setTextColor(cardCount)
                 dirLocation.applyColorFilter(cardCount)
             } else if (isListViewType) {
-                photoCnt.setTextColor(textColor)
-                dirName.setTextColor(textColor)
-                dirLocation.applyColorFilter(textColor)
+                photoCnt.setTextColor(mutedColor)
+                dirName.setTextColor(palette.text)
+                dirLocation.applyColorFilter(mutedColor)
             }
 
             if (isListViewType) {
-                dirPath?.setTextColor(textColor)
-                dirPin.applyColorFilter(textColor)
-                dirLocation.applyColorFilter(textColor)
+                dirPath?.setTextColor(mutedColor)
+                dirPin.applyColorFilter(mutedColor)
+                dirLocation.applyColorFilter(mutedColor)
                 dirDragHandle.beVisibleIf(isDragAndDropping)
             } else {
                 dirDragHandleWrapper?.beVisibleIf(isDragAndDropping)
             }
 
             if (isDragAndDropping) {
-                dirDragHandle.applyColorFilter(textColor)
+                dirDragHandle.applyColorFilter(if (isListViewType) mutedColor else Color.WHITE)
                 dirDragHandle.setOnTouchListener { v, event ->
                     if (event.action == MotionEvent.ACTION_DOWN) {
                         startReorderDragListener?.requestDrag(holder)
@@ -1094,6 +1114,12 @@ class DirectoryAdapter(
         }
         setTag(R.id.rounded_bg_color_tag, color)
     }
+
+    private fun placeholderSquarePalette(palette: com.harrix.gallery.helpers.HxPalette): Drawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(palette.surfaceHigh)
+        }
 
     private fun folderCardBorderDrawable(strokePx: Float, color: Int, cornerRadiusPx: Float): Drawable {
         val inset = strokePx / 2f
