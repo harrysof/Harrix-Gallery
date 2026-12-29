@@ -2,9 +2,9 @@
 <resources>
     <color name="crop_image_view_background">#BB000000</color>
     <color name="circle_black_background">#80000000</color>
-    <color name="video_editor_background">#08080A</color>
+    <color name="video_editor_background">#0B0B0E</color>
     <color name="video_editor_text">#F5F5F7</color>
-    <color name="video_editor_accent">#FFD166</color>
+    <color name="video_editor_accent">#6C8CFF</color>
 
     <!-- Atelier Noir design tokens -->
     <color name="atelier_canvas">#0B0B0E</color>

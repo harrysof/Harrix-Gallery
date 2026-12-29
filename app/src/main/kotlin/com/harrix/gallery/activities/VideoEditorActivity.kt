@@ -39,6 +39,7 @@ import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.formatSize
+import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -53,7 +54,10 @@ import com.harrix.gallery.helpers.VideoExportRequest
 import com.harrix.gallery.helpers.VideoExporter
 import com.harrix.gallery.helpers.VideoFileInfo
 import com.harrix.gallery.helpers.VideoThumbnailLoader
+import com.harrix.gallery.helpers.applyPressScale
 import com.harrix.gallery.helpers.calculateCropBounds
+import com.harrix.gallery.helpers.editorChipDrawable
+import com.harrix.gallery.helpers.hxPalette
 import com.harrix.gallery.helpers.readVideoFileInfo
 import com.harrix.gallery.helpers.rotatedBoundingSize
 import com.harrix.gallery.views.TrimTimelineView
@@ -221,6 +225,7 @@ class VideoEditorActivity : SimpleActivity() {
 
         setupListeners()
         setupBackHandling()
+        applyStudioChrome()
         setEditorMode(trimMode = true)
         updateTopBarState()
 
@@ -245,6 +250,29 @@ class VideoEditorActivity : SimpleActivity() {
                 refreshEditor()
             }
         }
+    }
+
+    private fun applyStudioChrome() {
+        val palette = hxPalette()
+        val accent = palette.accent
+        val accentTint = ColorStateList.valueOf(accent)
+        val contrast = accent.getContrastColor()
+        binding.editorSave.backgroundTintList = accentTint
+        binding.editorSave.setTextColor(contrast)
+        binding.editorSpeedChip.backgroundTintList = accentTint
+        binding.editorSpeedChip.setTextColor(contrast)
+        binding.editorCropSeek.progressTintList = accentTint
+        binding.editorCropSeek.thumbTintList = accentTint
+        arrayOf(
+            binding.editorClose,
+            binding.editorRevert,
+            binding.editorSave,
+            binding.editorPlayPause,
+            binding.editorSpeedChip,
+            binding.editorTrim,
+            binding.editorCrop,
+            binding.editorMore,
+        ).forEach { it.applyPressScale() }
     }
 
     private fun setupListeners() {
@@ -643,8 +671,13 @@ class VideoEditorActivity : SimpleActivity() {
     }
 
     private fun updateToolbarColors() {
-        val accent = ContextCompat.getColor(this, R.color.video_editor_accent)
+        val palette = hxPalette()
+        val accent = palette.accent
         val white = ContextCompat.getColor(this, R.color.video_editor_text)
+        binding.editorSave.backgroundTintList = ColorStateList.valueOf(accent)
+        binding.editorSave.setTextColor(accent.getContrastColor())
+        binding.editorSpeedChip.backgroundTintList = ColorStateList.valueOf(accent)
+        binding.editorSpeedChip.setTextColor(accent.getContrastColor())
         binding.editorTrim.imageTintList = ColorStateList.valueOf(if (isTrimMode) accent else white)
         binding.editorCrop.imageTintList = ColorStateList.valueOf(if (!isTrimMode) accent else white)
         binding.editorVolume.imageTintList = ColorStateList.valueOf(if (muted) accent else white)
@@ -671,25 +704,28 @@ class VideoEditorActivity : SimpleActivity() {
             return
         }
         binding.editorSegmentScroll.beVisible()
+        val palette = hxPalette()
+        val density = resources.displayMetrics.density
         val white = ContextCompat.getColor(this, R.color.video_editor_text)
-        val black = Color.BLACK
-        val accent = ContextCompat.getColor(this, R.color.video_editor_accent)
-        val chipBg = ContextCompat.getDrawable(this, R.drawable.editor_segment_chip_background)
-        val selectedBg = ContextCompat.getDrawable(this, R.drawable.editor_segment_chip_selected_background)
+        val accent = palette.accent
+        val onAccent = accent.getContrastColor()
+        val selectedBg = palette.editorChipDrawable(selected = true, density = density, radiusDp = 18f)
+        val chipBg = palette.editorChipDrawable(selected = false, density = density, radiusDp = 18f)
 
         segments.forEachIndexed { index, segment ->
             val chip = TextView(this).apply {
                 text = (index + 1).toString()
                 gravity = android.view.Gravity.CENTER
                 textSize = 12f
-                setTextColor(if (index == activeSegmentIndex) black else white)
+                setTextColor(if (index == activeSegmentIndex) onAccent else white)
                 background = if (index == activeSegmentIndex) selectedBg else chipBg
                 alpha = if (segment.isDeleted) 0.45f else 1f
-                minWidth = (36 * resources.displayMetrics.density).toInt()
+                minWidth = (48 * density).toInt()
+                minHeight = (48 * density).toInt()
                 setPadding(
-                    (10 * resources.displayMetrics.density).toInt(),
+                    (14 * density).toInt(),
                     0,
-                    (10 * resources.displayMetrics.density).toInt(),
+                    (14 * density).toInt(),
                     0,
                 )
                 setOnClickListener {
@@ -702,41 +738,41 @@ class VideoEditorActivity : SimpleActivity() {
             }
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                (32 * resources.displayMetrics.density).toInt(),
-            ).apply { marginEnd = (6 * resources.displayMetrics.density).toInt() }
+                (48 * density).toInt(),
+            ).apply { marginEnd = (8 * density).toInt() }
             row.addView(chip, params)
         }
 
         val splitButton = ImageButton(this).apply {
             setImageResource(R.drawable.ic_video_add_split)
             imageTintList = ColorStateList.valueOf(white)
-            background = ContextCompat.getDrawable(this@VideoEditorActivity, R.drawable.editor_segment_chip_background)
+            background = palette.editorChipDrawable(selected = false, density = density, radiusDp = 18f)
             contentDescription = getString(R.string.editor_split)
-            setPadding(8, 8, 8, 8)
+            setPadding(12, 12, 12, 12)
             setOnClickListener { splitAtPlayhead() }
         }
         row.addView(
             splitButton,
             LinearLayout.LayoutParams(
-                (36 * resources.displayMetrics.density).toInt(),
-                (32 * resources.displayMetrics.density).toInt(),
-            ).apply { marginEnd = (6 * resources.displayMetrics.density).toInt() },
+                (48 * density).toInt(),
+                (48 * density).toInt(),
+            ).apply { marginEnd = (8 * density).toInt() },
         )
 
         val deleteButton = ImageButton(this).apply {
             setImageResource(R.drawable.ic_video_delete)
             imageTintList = ColorStateList.valueOf(if (segments.size > 1) white else accent.withAlpha(0.4f))
-            background = ContextCompat.getDrawable(this@VideoEditorActivity, R.drawable.editor_segment_chip_background)
+            background = palette.editorChipDrawable(selected = false, density = density, radiusDp = 18f)
             contentDescription = getString(R.string.editor_delete_segment)
-            setPadding(8, 8, 8, 8)
+            setPadding(12, 12, 12, 12)
             isEnabled = segments.size > 1
             setOnClickListener { deleteActiveSegment() }
         }
         row.addView(
             deleteButton,
             LinearLayout.LayoutParams(
-                (36 * resources.displayMetrics.density).toInt(),
-                (32 * resources.displayMetrics.density).toInt(),
+                (48 * density).toInt(),
+                (48 * density).toInt(),
             ),
         )
     }
@@ -1035,6 +1071,19 @@ class VideoEditorActivity : SimpleActivity() {
         updatePlayPauseIcon(false)
 
         val dialogBinding = DialogVideoExportBinding.inflate(layoutInflater)
+        val exportPalette = hxPalette()
+        val exportAccent = exportPalette.accent
+        val exportAccentTint = ColorStateList.valueOf(exportAccent)
+        dialogBinding.exportSummaryMode.setTextColor(exportAccent)
+        dialogBinding.exportStart.setTextColor(exportAccent)
+        listOf(
+            dialogBinding.exportDestinationCopy,
+            dialogBinding.exportDestinationOverwrite,
+            dialogBinding.exportQualityAuto,
+            dialogBinding.exportQualityManual,
+        ).forEach { it.buttonTintList = exportAccentTint }
+        dialogBinding.exportBitrateSeek.progressTintList = exportAccentTint
+        dialogBinding.exportBitrateSeek.thumbTintList = exportAccentTint
         val initialRequest = buildExportRequest(0, 0)
         var selectedHeight = 0
         var currentPlan: VideoExportPlan = VideoExporter.createExportPlan(initialRequest)
@@ -1097,6 +1146,8 @@ class VideoEditorActivity : SimpleActivity() {
         fun updateResolutionChips() {
             val row = dialogBinding.exportResolutionRow
             row.removeAllViews()
+            val density = resources.displayMetrics.density
+            val onExportAccent = exportAccent.getContrastColor()
             val heights = mutableListOf(0)
             listOf(2160, 1440, 1080, 720, 480, 360).forEach { height ->
                 if (height <= currentPlan.outputHeight) heights.add(height)
@@ -1107,16 +1158,16 @@ class VideoEditorActivity : SimpleActivity() {
                     text = if (height == 0) getString(R.string.editor_resolution_original) else "${height}p"
                     textSize = 12f
                     gravity = android.view.Gravity.CENTER
-                    setTextColor(if (selected) Color.BLACK else Color.WHITE)
-                    background = ContextCompat.getDrawable(
-                        this@VideoEditorActivity,
-                        if (selected) R.drawable.editor_segment_chip_selected_background
-                        else R.drawable.editor_segment_chip_background,
+                    setTextColor(if (selected) onExportAccent else Color.WHITE)
+                    background = exportPalette.editorChipDrawable(
+                        selected = selected,
+                        density = density,
+                        radiusDp = 999f,
                     )
                     setPadding(
-                        (12 * resources.displayMetrics.density).toInt(),
+                        (14 * density).toInt(),
                         0,
-                        (12 * resources.displayMetrics.density).toInt(),
+                        (14 * density).toInt(),
                         0,
                     )
                     setOnClickListener {
@@ -1129,8 +1180,8 @@ class VideoEditorActivity : SimpleActivity() {
                     chip,
                     LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                        (34 * resources.displayMetrics.density).toInt(),
-                    ).apply { marginEnd = (6 * resources.displayMetrics.density).toInt() },
+                        (48 * density).toInt(),
+                    ).apply { marginEnd = (8 * density).toInt() },
                 )
             }
         }

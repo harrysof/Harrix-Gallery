@@ -19,7 +19,7 @@
         <TextView
             android:id="@+id/bottom_aspect_ratio_free"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_editor_chip_selected"
             android:clickable="true"
@@ -35,7 +35,7 @@
         <TextView
             android:id="@+id/bottom_aspect_ratio_one_one"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_editor_chip"
             android:clickable="true"
@@ -51,7 +51,7 @@
         <TextView
             android:id="@+id/bottom_aspect_ratio_four_three"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_editor_chip"
             android:clickable="true"
@@ -67,7 +67,7 @@
         <TextView
             android:id="@+id/bottom_aspect_ratio_sixteen_nine"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_editor_chip"
             android:clickable="true"
@@ -83,7 +83,7 @@
         <TextView
             android:id="@+id/bottom_aspect_ratio_other"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_editor_chip"
             android:clickable="true"
             android:focusable="true"

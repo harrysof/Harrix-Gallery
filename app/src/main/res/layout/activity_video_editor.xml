@@ -15,7 +15,7 @@
         <LinearLayout
             android:id="@+id/editor_top_bar"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="4dp"
@@ -52,14 +52,17 @@
                 android:id="@+id/editor_save"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_editor_save_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/manrope_semibold"
                 android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
                 android:text="@string/editor_save"
-                android:textColor="@color/video_editor_text"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textColor="@color/video_editor_background"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <FrameLayout
@@ -95,7 +98,7 @@
             <LinearLayout
                 android:id="@+id/editor_play_pill"
                 android:layout_width="wrap_content"
-                android:layout_height="42dp"
+                android:layout_height="56dp"
                 android:background="@drawable/editor_play_pill_background"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -104,11 +107,11 @@
 
                 <ImageButton
                     android:id="@+id/editor_play_pause"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/hx_ripple_circle"
                     android:contentDescription="@string/editor_play"
-                    android:padding="8dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_video_play"
                     app:tint="@color/video_editor_text" />
 
@@ -132,20 +135,22 @@
                     android:fontFeatureSettings="tnum"
                     android:text="@string/editor_time_zero"
                     android:textColor="@color/video_editor_text"
-                    android:textSize="13sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/editor_speed_chip"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="10dp"
                 android:background="@drawable/editor_speed_chip_background"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/manrope_semibold"
                 android:gravity="center"
                 android:text="@string/editor_speed_1x"
-                android:textColor="#000000"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textColor="@color/video_editor_background"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -166,7 +171,7 @@
             <HorizontalScrollView
                 android:id="@+id/editor_segment_scroll"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_marginTop="4dp"
                 android:fillViewport="false"
                 android:scrollbars="none"
@@ -225,7 +230,7 @@
                 <TextView
                     android:id="@+id/editor_ratio"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="2dp"
                     android:layout_marginEnd="2dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
@@ -376,12 +381,12 @@
                 android:layout_marginTop="10dp"
                 android:text="@string/editor_export_progress_zero"
                 android:textColor="#B3FFFFFF"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/editor_export_cancel"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:layout_marginTop="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:gravity="center"

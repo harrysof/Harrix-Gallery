@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottom_editor_primary_actions_wrapper"
     android:layout_width="match_parent"
-    android:layout_height="68dp"
+    android:layout_height="72dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="8dp"
@@ -36,7 +36,7 @@
             android:fontFamily="@font/manrope_medium"
             android:text="@string/filter"
             android:textColor="@color/atelier_mist"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
     </LinearLayout>
 
@@ -67,7 +67,7 @@
             android:fontFamily="@font/manrope_medium"
             android:text="@string/transform"
             android:textColor="@color/atelier_mist"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
     </LinearLayout>
 
@@ -98,7 +98,7 @@
             android:fontFamily="@font/manrope_medium"
             android:text="@string/draw"
             android:textColor="@color/atelier_mist"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
     </LinearLayout>
 
@@ -129,7 +129,7 @@
             android:fontFamily="@font/manrope_medium"
             android:text="@string/layers"
             android:textColor="@color/atelier_mist"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
     </LinearLayout>
 

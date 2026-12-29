@@ -116,6 +116,25 @@ fun View.applyHxPill(fillAlpha: Float = 0.92f, border: Boolean = true) {
     applyHxSurface(fillAlpha = fillAlpha, radiusDp = 999f, border = border)
 }
 
+/** Editor panels stay dark studio surfaces while the accent follows the user's theme. */
+fun HxPalette.editorChipDrawable(
+    selected: Boolean,
+    density: Float,
+    radiusDp: Float = 999f,
+): GradientDrawable {
+    val radiusPx = radiusDp * density
+    return if (selected) {
+        roundedDrawable(fillColor = accent, cornerRadiusPx = radiusPx)
+    } else {
+        roundedDrawable(
+            fillColor = 0xEB1F1F24.toInt(),
+            cornerRadiusPx = radiusPx,
+            strokeColor = 0x33FFFFFF,
+            strokeWidthPx = density,
+        )
+    }
+}
+
 fun HxPalette.rippleDrawable(
     fillAlpha: Float = 0.88f,
     radiusDp: Float = 999f,

@@ -40,6 +40,7 @@ import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getCompressionFormat
+import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getFileOutputStream
 import org.fossify.commons.extensions.getFilenameFromPath
 import org.fossify.commons.extensions.getRealPathFromURI
@@ -83,6 +84,8 @@ import com.harrix.gallery.helpers.ASPECT_RATIO_SIXTEEN_NINE
 import com.harrix.gallery.helpers.ColorModeHelper
 import com.harrix.gallery.helpers.FilterThumbnailsManager
 import com.harrix.gallery.helpers.applyPressScale
+import com.harrix.gallery.helpers.editorChipDrawable
+import com.harrix.gallery.helpers.hxPalette
 import com.harrix.gallery.helpers.LayerImageLoader
 import com.harrix.gallery.helpers.getPermissionToRequest
 import com.harrix.gallery.models.FilterItem
@@ -154,7 +157,9 @@ class EditActivity : SimpleActivity() {
     private var cropSourceBitmap: Bitmap? = null
     private var cropImageLoading = false
 
-    private val studioAccentColor by lazy { ContextCompat.getColor(this, R.color.video_editor_accent) }
+    private val studioPalette by lazy { hxPalette() }
+    private val studioAccentColor by lazy { studioPalette.accent }
+    private val studioAccentContrast by lazy { studioAccentColor.getContrastColor() }
     private val studioTextColor by lazy { ContextCompat.getColor(this, R.color.video_editor_text) }
     private val studioBackgroundColor by lazy { ContextCompat.getColor(this, R.color.video_editor_background) }
     private val studioMistColor by lazy { ContextCompat.getColor(this, R.color.atelier_mist) }
@@ -295,6 +300,7 @@ class EditActivity : SimpleActivity() {
 
         loadDefaultImageView()
         setupBottomActions()
+        applyStudioChrome()
 
         if (config.lastEditorCropAspectRatio == ASPECT_RATIO_OTHER) {
             if (config.lastEditorCropOtherAspectRatioX == 0f) {
@@ -699,6 +705,23 @@ class EditActivity : SimpleActivity() {
             it.showContentDescriptionOnLongClick()
             it.applyPressScale()
         }
+    }
+
+    private fun applyStudioChrome() {
+        val accentTint = ColorStateList.valueOf(studioAccentColor)
+        binding.editorSave.backgroundTintList = accentTint
+        binding.editorSave.setTextColor(studioAccentContrast)
+        binding.bottomEditorLayersActions.bottomLayersAddIcon.imageTintList = accentTint
+        binding.bottomEditorLayersActions.bottomLayersPanelIcon.imageTintList = accentTint
+        binding.bottomEditorLayerTools.bottomLayerBrushSize.progressTintList = accentTint
+        binding.bottomEditorLayerTools.bottomLayerBrushSize.thumbTintList = accentTint
+        binding.layersProgress.indeterminateTintList = accentTint
+        binding.editorBusy.indeterminateTintList = accentTint
+        arrayOf(
+            binding.editorBack,
+            binding.editorSave,
+            binding.editorOverflow,
+        ).forEach { it.applyPressScale() }
     }
 
     private fun bottomFilterClicked() {
@@ -1471,13 +1494,11 @@ class EditActivity : SimpleActivity() {
             ASPECT_RATIO_SIXTEEN_NINE -> 3
             else -> 4
         }
+        val density = resources.displayMetrics.density
         buttons.forEachIndexed { index, button ->
             val selected = index == selectedIndex
-            button.background = ContextCompat.getDrawable(
-                this,
-                if (selected) R.drawable.bg_editor_chip_selected else R.drawable.bg_editor_chip
-            )
-            button.setTextColor(if (selected) studioBackgroundColor else studioTextColor)
+            button.background = studioPalette.editorChipDrawable(selected, density)
+            button.setTextColor(if (selected) studioAccentContrast else studioTextColor)
         }
         binding.bottomEditorCropRotateActions.bottomAspectRatio.text = aspectRatioLabel()
     }
@@ -1493,11 +1514,8 @@ class EditActivity : SimpleActivity() {
         val active = currPrimaryAction == PRIMARY_ACTION_CROP_ROTATE &&
             currCropRotateAction == CROP_ROTATE_ASPECT_RATIO
         val chip = binding.bottomEditorCropRotateActions.bottomAspectRatio
-        chip.background = ContextCompat.getDrawable(
-            this,
-            if (active) R.drawable.bg_editor_chip_selected else R.drawable.bg_editor_chip
-        )
-        chip.setTextColor(if (active) studioBackgroundColor else studioTextColor)
+        chip.background = studioPalette.editorChipDrawable(active, resources.displayMetrics.density)
+        chip.setTextColor(if (active) studioAccentContrast else studioTextColor)
     }
 
     private fun updateDrawColor(color: Int) {
