@@ -37,12 +37,13 @@
             android:id="@+id/medium_viewer_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            app:contentInsetStartWithNavigation="4dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            app:contentInsetStartWithNavigation="8dp"
             app:contentInsetEnd="0dp"
             app:menu="@menu/menu_viewpager"
             app:navigationIcon="@drawable/ic_arrow_left_vector"
+            app:subtitleTextAppearance="@style/Harrix.TextAppearance.ToolbarSubtitle"
             app:titleTextAppearance="@style/Harrix.TextAppearance.ViewerTitle" />
 
     </com.google.android.material.appbar.AppBarLayout>

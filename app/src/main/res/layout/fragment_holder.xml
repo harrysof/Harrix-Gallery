@@ -37,8 +37,13 @@
             android:id="@+id/fragment_viewer_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            app:contentInsetStartWithNavigation="8dp"
+            app:contentInsetEnd="0dp"
             app:menu="@menu/photo_video_menu"
-            app:navigationIcon="@drawable/ic_arrow_left_vector" />
+            app:navigationIcon="@drawable/ic_arrow_left_vector"
+            app:titleTextAppearance="@style/Harrix.TextAppearance.ViewerTitle" />
 
     </com.google.android.material.appbar.AppBarLayout>
 </RelativeLayout>

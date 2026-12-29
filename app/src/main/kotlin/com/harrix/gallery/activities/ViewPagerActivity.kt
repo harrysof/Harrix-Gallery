@@ -34,9 +34,12 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import java.util.Calendar
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.dynamicanimation.animation.DynamicAnimation
+import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.exifinterface.media.ExifInterface
 import androidx.print.PrintHelper
 import androidx.viewpager.widget.ViewPager
@@ -168,6 +171,9 @@ import com.harrix.gallery.helpers.MediaDetails
 import com.harrix.gallery.helpers.HIDE_SYSTEM_UI_DELAY
 import com.harrix.gallery.helpers.HxMotion
 import com.harrix.gallery.helpers.HxSharedElement
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.rippleDrawable
+import com.harrix.gallery.helpers.roundedDrawable
 import com.harrix.gallery.helpers.IS_VIEW_INTENT
 import com.harrix.gallery.helpers.MAX_PRINT_SIDE_SIZE
 import com.harrix.gallery.helpers.PATH
@@ -233,6 +239,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private var mOriginalBrightness: Float? = null
     private var mDetailsSheetVisible = false
     private var mDetailsRequestId = 0
+    private var mDetailsSpring: SpringAnimation? = null
 
     private val binding by viewBinding(ActivityMediumBinding::inflate)
 
@@ -272,6 +279,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         }
 
         initBottomActions()
+        updateViewerChromeColors()
         mOriginalBrightness = window.updateBrightness(config.maxBrightness, mOriginalBrightness)
         setupOrientation()
         refreshMenuItems()
@@ -296,6 +304,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     override fun onDestroy() {
         mDetailsSheetVisible = false
         ++mDetailsRequestId
+        mDetailsSpring?.cancel()
+        mDetailsSpring = null
         binding.mediaDetailsSheet.root.apply {
             animate().cancel()
             onDrag = null
@@ -379,7 +389,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
     private fun applyBottomCapsuleInsets() {
         val capsule = binding.bottomActions.bottomActionsWrapper
-        val baseMargin = (12f * resources.displayMetrics.density).toInt()
+        val baseMargin = (16f * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(capsule) { view, insets ->
             val bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
             val params = view.layoutParams as? RelativeLayout.LayoutParams
@@ -1045,7 +1055,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             rotateImage(90)
         }
 
-        binding.bottomActions.bottomProperties.applyColorFilter(Color.WHITE)
+        binding.bottomActions.bottomProperties.applyColorFilter(hxPalette().text)
         binding.bottomActions.bottomProperties.beVisibleIf(visibleBottomActions and BOTTOM_ACTION_PROPERTIES != 0)
         binding.bottomActions.bottomProperties.setOnLongClickListener { toast(org.fossify.commons.R.string.properties); true }
         binding.bottomActions.bottomProperties.setOnClickListener {
@@ -1137,9 +1147,38 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             binding.bottomActions.bottomMove,
             binding.bottomActions.bottomResize
         ).forEach {
-            it.applyColorFilter(Color.WHITE)
+            it.applyColorFilter(hxPalette().text)
             it.applyPressScale()
         }
+    }
+
+    private fun updateViewerChromeColors() {
+        val palette = hxPalette()
+        val density = resources.displayMetrics.density
+        binding.bottomActions.bottomActionsWrapper.background = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.92f),
+            cornerRadiusPx = 999f * density,
+            strokeColor = palette.border,
+            strokeWidthPx = density,
+        )
+        binding.mediaDetailsSheet.root.background = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.92f),
+            cornerRadiusPx = 28f * density,
+            strokeColor = palette.border,
+            strokeWidthPx = density,
+            topOnly = true,
+        )
+        binding.mediaDetailsSheet.detailsDate.setTextColor(palette.text)
+        binding.mediaDetailsSheet.detailsEdit.setTextColor(palette.accent)
+        binding.mediaDetailsSheet.detailsName.setTextColor(palette.muted)
+        binding.mediaDetailsSheet.detailsInfo.setTextColor(palette.muted)
+        binding.mediaDetailsSheet.detailsHandle.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(palette.fill(palette.text, 0.35f))
+        binding.mediaDetailsSheet.detailsEdit.background = palette.rippleDrawable(
+            fillAlpha = 0.35f,
+            bordered = false,
+            density = density,
+        )
     }
 
     private fun updateBottomActionIcons(medium: Medium?) {
@@ -1147,16 +1186,17 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             return
         }
 
+        val iconColor = hxPalette().text
         val favoriteIcon =
             if (medium.isFavorite) R.drawable.ic_star_vector else R.drawable.ic_star_outline_vector
-        binding.bottomActions.bottomFavorite.swapIcon(favoriteIcon, Color.WHITE)
+        binding.bottomActions.bottomFavorite.swapIcon(favoriteIcon, iconColor)
 
         val hideIcon =
             if (medium.isHidden()) R.drawable.ic_visibility_filled_vector else R.drawable.ic_visibility_off_vector
-        binding.bottomActions.bottomToggleFileVisibility.swapIcon(hideIcon, Color.WHITE)
+        binding.bottomActions.bottomToggleFileVisibility.swapIcon(hideIcon, iconColor)
 
         binding.bottomActions.bottomRotate.beVisibleIf(config.visibleBottomActions and BOTTOM_ACTION_ROTATE != 0 && getCurrentMedium()?.isImage() == true)
-        binding.bottomActions.bottomChangeOrientation.swapIcon(getChangeOrientationIcon(), Color.WHITE)
+        binding.bottomActions.bottomChangeOrientation.swapIcon(getChangeOrientationIcon(), iconColor)
     }
 
     private fun toggleFavorite() {
@@ -1549,6 +1589,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     override fun onDetailsSheetDrag(dy: Float) {
         if (!mDetailsSheetVisible || isFinishing || isDestroyed) return
         val sheetRoot = binding.mediaDetailsSheet.root
+        mDetailsSpring?.cancel()
         sheetRoot.animate().cancel()
         sheetRoot.translationY = dy.coerceAtLeast(0f)
     }
@@ -1556,12 +1597,13 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     override fun onDetailsSheetCancel() {
         if (!mDetailsSheetVisible || isFinishing || isDestroyed) return
         val sheetRoot = binding.mediaDetailsSheet.root
+        mDetailsSpring?.cancel()
         sheetRoot.animate().cancel()
-        sheetRoot.animate()
-            .translationY(0f)
-            .setDuration(HxMotion.FAST)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
+        if (HxMotion.animationsEnabled(this)) {
+            mDetailsSpring = HxMotion.springAnimateTo(sheetRoot, DynamicAnimation.TRANSLATION_Y, 0f)
+        } else {
+            sheetRoot.translationY = 0f
+        }
     }
 
     override fun onSwipeUp() {
@@ -1602,6 +1644,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
         sheetRoot.onDrag = { dy ->
             if (mDetailsSheetVisible && !isFinishing && !isDestroyed) {
+                mDetailsSpring?.cancel()
                 sheetRoot.animate().cancel()
                 sheetRoot.translationY = dy.coerceAtLeast(0f)
             }
@@ -1635,6 +1678,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         mDetailsSheetVisible = true
         val sheet = binding.mediaDetailsSheet
         val sheetRoot = sheet.root
+        updateViewerChromeColors()
+        mDetailsSpring?.cancel()
         sheetRoot.animate().cancel()
         bindDetailsQuick(medium)
         sheetRoot.visibility = View.VISIBLE
@@ -1645,10 +1690,10 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         if (HxMotion.animationsEnabled(this)) {
             sheetRoot.animate()
                 .alpha(1f)
-                .translationY(0f)
                 .setDuration(HxMotion.STANDARD)
                 .setInterpolator(DecelerateInterpolator(1.2f))
                 .start()
+            mDetailsSpring = HxMotion.springAnimateTo(sheetRoot, DynamicAnimation.TRANSLATION_Y, 0f)
         } else {
             sheetRoot.alpha = 1f
             sheetRoot.translationY = 0f
@@ -1662,6 +1707,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         ++mDetailsRequestId
         if (isFinishing || isDestroyed) return
         val sheetRoot = binding.mediaDetailsSheet.root
+        mDetailsSpring?.cancel()
+        mDetailsSpring = null
         sheetRoot.animate().cancel()
         if (immediate || !HxMotion.animationsEnabled(this)) {
             sheetRoot.visibility = View.GONE

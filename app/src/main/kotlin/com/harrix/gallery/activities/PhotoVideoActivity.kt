@@ -11,6 +11,7 @@ import android.view.View
 import androidx.core.graphics.drawable.toDrawable
 import com.google.android.material.appbar.AppBarLayout
 import org.fossify.commons.dialogs.PropertiesDialog
+import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
@@ -58,6 +59,9 @@ import com.harrix.gallery.fragments.VideoFragment
 import com.harrix.gallery.fragments.ViewPagerFragment
 import com.harrix.gallery.helpers.BOTTOM_ACTION_EDIT
 import com.harrix.gallery.helpers.applyHiddenMenuItems
+import com.harrix.gallery.helpers.applyPressScale
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.roundedDrawable
 import com.harrix.gallery.helpers.BOTTOM_ACTION_PROPERTIES
 import com.harrix.gallery.helpers.BOTTOM_ACTION_SET_AS
 import com.harrix.gallery.helpers.BOTTOM_ACTION_SHARE
@@ -357,6 +361,38 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
     private fun initBottomActions() {
         initBottomActionButtons()
         initBottomActionsLayout()
+        updateBottomActionsColors()
+    }
+
+    private fun updateBottomActionsColors() {
+        val palette = hxPalette()
+        val density = resources.displayMetrics.density
+        binding.bottomActions.bottomActionsWrapper.background = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.92f),
+            cornerRadiusPx = 999f * density,
+            strokeColor = palette.border,
+            strokeWidthPx = density,
+        )
+        listOf(
+            binding.bottomActions.bottomFavorite,
+            binding.bottomActions.bottomEdit,
+            binding.bottomActions.bottomShare,
+            binding.bottomActions.bottomDelete,
+            binding.bottomActions.bottomRotate,
+            binding.bottomActions.bottomProperties,
+            binding.bottomActions.bottomChangeOrientation,
+            binding.bottomActions.bottomSlideshow,
+            binding.bottomActions.bottomShowOnMap,
+            binding.bottomActions.bottomToggleFileVisibility,
+            binding.bottomActions.bottomRename,
+            binding.bottomActions.bottomSetAs,
+            binding.bottomActions.bottomCopy,
+            binding.bottomActions.bottomMove,
+            binding.bottomActions.bottomResize,
+        ).forEach {
+            it.applyColorFilter(palette.text)
+            it.applyPressScale()
+        }
     }
 
     private fun initBottomActionsLayout() {
