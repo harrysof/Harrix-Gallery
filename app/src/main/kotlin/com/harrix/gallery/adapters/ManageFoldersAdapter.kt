@@ -2,6 +2,7 @@ package com.harrix.gallery.adapters
 
 import android.view.*
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.graphics.ColorUtils
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
 import org.fossify.commons.extensions.getPopupMenuTheme
@@ -11,6 +12,8 @@ import org.fossify.commons.interfaces.RefreshRecyclerViewListener
 import org.fossify.commons.views.MyRecyclerView
 import com.harrix.gallery.databinding.ItemManageFolderBinding
 import com.harrix.gallery.extensions.config
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.roundedDrawable
 
 class ManageFoldersAdapter(
     activity: BaseSimpleActivity, var folders: ArrayList<String>, val isShowingExcludedFolders: Boolean, val listener: RefreshRecyclerViewListener?,
@@ -63,16 +66,29 @@ class ManageFoldersAdapter(
 
     private fun setupView(view: View, folder: String) {
         ItemManageFolderBinding.bind(view).apply {
-            root.setupViewBackground(activity)
-            manageFolderHolder.isSelected = selectedKeys.contains(folder.hashCode())
+            val palette = activity.hxPalette()
+            val density = activity.resources.displayMetrics.density
+            val selected = selectedKeys.contains(folder.hashCode())
+            manageFolderHolder.isSelected = selected
+            root.background = palette.roundedDrawable(
+                fillColor = if (selected) {
+                    ColorUtils.setAlphaComponent(ColorUtils.blendARGB(palette.surface, palette.accent, 0.16f), 235)
+                } else {
+                    palette.surfaceFill(0.90f)
+                },
+                cornerRadiusPx = 24f * density,
+                strokeColor = if (selected) palette.accent else palette.border,
+                strokeWidthPx = (if (selected) 2f else 1f) * density,
+            )
+            root.clipToOutline = true
             manageFolderTitle.apply {
                 text = folder
-                setTextColor(context.getProperTextColor())
+                setTextColor(palette.text)
             }
 
             overflowMenuIcon.drawable.apply {
                 mutate()
-                setTint(activity.getProperTextColor())
+                setTint(palette.text)
             }
 
             overflowMenuIcon.setOnClickListener {

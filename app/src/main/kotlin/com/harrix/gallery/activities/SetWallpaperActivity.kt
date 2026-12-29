@@ -2,6 +2,7 @@ package com.harrix.gallery.activities
 
 import android.app.WallpaperManager
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
@@ -15,6 +16,9 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.RadioItem
 import com.harrix.gallery.R
 import com.harrix.gallery.databinding.ActivitySetWallpaperBinding
+import com.harrix.gallery.helpers.applyHxScreenChrome
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.roundedDrawable
 
 class SetWallpaperActivity : BaseCropActivity() {
     companion object {
@@ -58,6 +62,18 @@ class SetWallpaperActivity : BaseCropActivity() {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.setWallpaperAppbar, NavigationIcon.Arrow)
+        applyHxScreenChrome(binding.setWallpaperCoordinator, binding.setWallpaperAppbar, binding.setWallpaperToolbar)
+        val palette = hxPalette()
+        val density = resources.displayMetrics.density
+        binding.bottomSetWallpaperActions.bottomSetWallpaperActionsWrapper.background = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.92f),
+            cornerRadiusPx = 999f * density,
+            strokeColor = palette.border,
+            strokeWidthPx = density,
+        )
+        val tint = ColorStateList.valueOf(palette.text)
+        binding.bottomSetWallpaperActions.bottomSetWallpaperAspectRatio.imageTintList = tint
+        binding.bottomSetWallpaperActions.bottomSetWallpaperRotate.imageTintList = tint
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {

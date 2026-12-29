@@ -27,6 +27,9 @@ import com.harrix.gallery.databinding.ActivitySettingsBinding
 import com.harrix.gallery.dialogs.*
 import com.harrix.gallery.extensions.*
 import com.harrix.gallery.helpers.*
+import com.harrix.gallery.helpers.applyHxScreenChrome
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.roundedDrawable
 import com.harrix.gallery.models.AlbumCover
 import java.io.File
 import java.io.InputStream
@@ -71,6 +74,9 @@ class SettingsActivity : SimpleActivity() {
         super.onResume()
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
         setupSettingItems()
+        applyHxScreenChrome(binding.settingsCoordinator, binding.settingsAppbar, binding.settingsToolbar)
+        binding.settingsToolbar.title = getString(org.fossify.commons.R.string.settings)
+        binding.settingsNestedScrollview.setBackgroundColor(hxPalette().background)
     }
 
     private fun setupSettingItems() {
@@ -159,21 +165,17 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun updateAccordionStyles() {
-        val backgroundColor = getProperBackgroundColor()
-        val textColor = getProperTextColor()
-        val contrastColor = backgroundColor.getContrastColor()
-        val surfaceColor = ColorUtils.blendARGB(backgroundColor, contrastColor, 0.06f)
-        val strokeColor = ColorUtils.blendARGB(backgroundColor, contrastColor, 0.10f)
-        val cornerRadiusPx = 20f * resources.displayMetrics.density
-        val headerColor = ColorUtils.setAlphaComponent(textColor, 185)
+        val palette = hxPalette()
+        val density = resources.displayMetrics.density
+        binding.settingsCoordinator.setBackgroundColor(palette.background)
         accordionSections.forEach { section ->
-            section.header.setTextColor(headerColor)
-            section.content.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = cornerRadiusPx
-                setColor(surfaceColor)
-                setStroke((resources.displayMetrics.density + 0.5f).toInt(), strokeColor)
-            }
+            section.header.setTextColor(palette.text)
+            section.content.background = palette.roundedDrawable(
+                fillColor = palette.surfaceFill(0.90f),
+                cornerRadiusPx = 24f * density,
+                strokeColor = palette.border,
+                strokeWidthPx = density,
+            )
             section.content.clipToOutline = true
         }
     }
@@ -207,9 +209,10 @@ class SettingsActivity : SimpleActivity() {
                 header.setBackgroundResource(outValue.resourceId)
             }
             ResourcesCompat.getFont(this, R.font.manrope_semibold)?.let { header.typeface = it }
-            header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            header.letterSpacing = 0.02f
+            header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            header.letterSpacing = 0.06f
             header.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            header.minimumHeight = (56f * resources.displayMetrics.density).toInt()
             val sidePadding = (16f * resources.displayMetrics.density).toInt()
             val verticalPadding = (12f * resources.displayMetrics.density).toInt()
             header.setPaddingRelative(sidePadding + (4f * resources.displayMetrics.density).toInt(), verticalPadding, sidePadding, verticalPadding)
@@ -242,9 +245,9 @@ class SettingsActivity : SimpleActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    setMargins((16f * density).toInt(), 0, (16f * density).toInt(), (4f * density).toInt())
+                    setMargins((16f * density).toInt(), 0, (16f * density).toInt(), (8f * density).toInt())
                 }
-                val innerVertical = (4f * density).toInt()
+                val innerVertical = (8f * density).toInt()
                 setPadding(0, innerVertical, 0, innerVertical)
             }
             viewsToMove.forEach { child ->

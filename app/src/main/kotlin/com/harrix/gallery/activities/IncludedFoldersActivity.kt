@@ -10,6 +10,7 @@ import com.harrix.gallery.R
 import com.harrix.gallery.adapters.ManageFoldersAdapter
 import com.harrix.gallery.databinding.ActivityManageFoldersBinding
 import com.harrix.gallery.extensions.config
+import com.harrix.gallery.helpers.applyHxScreenChrome
 
 class IncludedFoldersActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
@@ -32,6 +33,8 @@ class IncludedFoldersActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.manageFoldersAppbar, NavigationIcon.Arrow)
+        binding.manageFoldersToolbar.title = getString(R.string.include_folders)
+        applyHxScreenChrome(binding.manageFoldersCoordinator, binding.manageFoldersAppbar, binding.manageFoldersToolbar)
     }
 
     private fun updateFolders() {

@@ -9,6 +9,9 @@ import org.fossify.commons.models.FAQItem
 import com.harrix.gallery.BuildConfig
 import com.harrix.gallery.R
 import com.harrix.gallery.databinding.ActivityHarrixAboutBinding
+import com.harrix.gallery.helpers.applyHxScreenChrome
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.roundedDrawable
 
 /**
  * App-owned About screen so the upstream library's Fossify-branded support, social
@@ -38,13 +41,21 @@ class AboutActivity : SimpleActivity() {
     }
 
     private fun updateAboutColors() {
-        val textColor = getProperTextColor()
-        binding.aboutCoordinator.setBackgroundColor(getProperBackgroundColor())
-        binding.aboutTitle.setTextColor(textColor)
-        binding.aboutVersion.setTextColor(textColor.adjustAlpha(0.65f))
-        binding.aboutDescription.setTextColor(textColor.adjustAlpha(0.72f))
-        binding.aboutFaqTitle.setTextColor(textColor)
-        binding.aboutLicensesNote.setTextColor(textColor.adjustAlpha(0.5f))
+        val palette = hxPalette()
+        val density = resources.displayMetrics.density
+        applyHxScreenChrome(binding.aboutCoordinator, binding.aboutAppbar, binding.aboutToolbar)
+        binding.aboutTitle.setTextColor(palette.text)
+        binding.aboutVersion.setTextColor(palette.muted)
+        binding.aboutDescription.setTextColor(palette.fill(palette.text, 0.76f))
+        binding.aboutFaqTitle.setTextColor(palette.text)
+        binding.aboutFaqHint.setTextColor(palette.muted)
+        binding.aboutLicensesNote.setTextColor(palette.fill(palette.text, 0.56f))
+        binding.aboutFaqHolder.background = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.90f),
+            cornerRadiusPx = 24f * density,
+            strokeColor = palette.border,
+            strokeWidthPx = density,
+        )
     }
 
     private fun openFaq() {

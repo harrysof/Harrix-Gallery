@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.View
 import androidx.core.graphics.ColorUtils
+import com.google.android.material.appbar.MaterialToolbar
 import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -157,4 +158,16 @@ fun HxPalette.rippleDrawable(
         setColor(Color.WHITE)
     }
     return RippleDrawable(ColorStateList.valueOf(fill(text, 0.14f)), content, mask)
+}
+
+fun Context.applyHxScreenChrome(root: View, appBar: View?, toolbar: MaterialToolbar) {
+    val palette = hxPalette()
+    root.setBackgroundColor(palette.background)
+    appBar?.setBackgroundColor(palette.background)
+    toolbar.setBackgroundColor(palette.background)
+    toolbar.setTitleTextColor(palette.text)
+    toolbar.setSubtitleTextColor(palette.text)
+    toolbar.setNavigationIconTint(palette.text)
+    toolbar.navigationIcon?.mutate()?.setTint(palette.text)
+    toolbar.overflowIcon?.mutate()?.setTint(palette.text)
 }

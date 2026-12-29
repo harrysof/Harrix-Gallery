@@ -14,10 +14,11 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/settings_toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@color/color_primary"
+            android:layout_height="72dp"
+            android:background="@color/atelier_canvas"
+            app:contentInsetStartWithNavigation="8dp"
             app:title="@string/settings"
-            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+            app:titleTextAppearance="@style/Harrix.TextAppearance.LargeTitle" />
 
     </org.fossify.commons.views.MyAppBarLayout>
 
@@ -33,7 +34,8 @@
             android:id="@+id/settings_holder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
 
             <TextView
                 android:id="@+id/settings_color_customization_section_label"

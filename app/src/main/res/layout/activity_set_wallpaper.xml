@@ -13,11 +13,12 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/set_wallpaper_toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@color/color_primary"
+            android:layout_height="72dp"
+            android:background="@color/atelier_canvas"
+            app:contentInsetStartWithNavigation="8dp"
             app:menu="@menu/menu_set_wallpaper"
             app:title="@string/wallpaper"
-            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+            app:titleTextAppearance="@style/Harrix.TextAppearance.LargeTitle" />
 
     </org.fossify.commons.views.MyAppBarLayout>
 

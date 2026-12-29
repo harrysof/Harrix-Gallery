@@ -13,10 +13,11 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/manage_folders_toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@color/color_primary"
+            android:layout_height="72dp"
+            android:background="@color/atelier_canvas"
+            app:contentInsetStartWithNavigation="8dp"
             app:menu="@menu/menu_add_folder"
-            app:titleTextAppearance="@style/AppTheme.ActionBar.TitleTextStyle" />
+            app:titleTextAppearance="@style/Harrix.TextAppearance.LargeTitle" />
 
     </org.fossify.commons.views.MyAppBarLayout>
 
@@ -31,6 +32,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp"
             android:scrollbars="none"
             app:layoutManager="org.fossify.commons.views.MyLinearLayoutManager" />
 
@@ -38,11 +41,14 @@
             android:id="@+id/manage_folders_placeholder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fontFamily="@font/manrope_regular"
             android:gravity="center_horizontal"
-            android:paddingLeft="@dimen/big_margin"
-            android:paddingTop="@dimen/activity_margin"
-            android:paddingRight="@dimen/big_margin"
+            android:lineSpacingExtra="4dp"
+            android:paddingStart="24dp"
+            android:paddingTop="24dp"
+            android:paddingEnd="24dp"
             android:text="@string/excluded_activity_placeholder"
+            android:textSize="15sp"
             android:visibility="gone" />
 
     </RelativeLayout>

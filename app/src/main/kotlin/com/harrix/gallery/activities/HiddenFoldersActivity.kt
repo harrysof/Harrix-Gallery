@@ -14,6 +14,7 @@ import com.harrix.gallery.databinding.ActivityManageFoldersBinding
 import com.harrix.gallery.extensions.addNoMedia
 import com.harrix.gallery.extensions.config
 import com.harrix.gallery.extensions.getNoMediaFolders
+import com.harrix.gallery.helpers.applyHxScreenChrome
 
 class HiddenFoldersActivity : SimpleActivity(), RefreshRecyclerViewListener {
 
@@ -35,6 +36,8 @@ class HiddenFoldersActivity : SimpleActivity(), RefreshRecyclerViewListener {
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.manageFoldersAppbar, NavigationIcon.Arrow)
+        binding.manageFoldersToolbar.title = getString(R.string.hidden_folders)
+        applyHxScreenChrome(binding.manageFoldersCoordinator, binding.manageFoldersAppbar, binding.manageFoldersToolbar)
     }
 
     private fun updateFolders() {
