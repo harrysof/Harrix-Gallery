@@ -87,6 +87,7 @@ import com.harrix.gallery.helpers.HxGestureZoom
 import com.harrix.gallery.helpers.MEDIUM
 import com.harrix.gallery.helpers.SHOULD_INIT_FRAGMENT
 import com.harrix.gallery.helpers.VideoScreenshot
+import com.harrix.gallery.helpers.applyHxVideoChrome
 import com.harrix.gallery.helpers.applyVideoSpeedButtonMode
 import com.harrix.gallery.interfaces.PlaybackSpeedListener
 import com.harrix.gallery.models.Medium
@@ -401,6 +402,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         mConfig =
             requireContext().config      // make sure we get a new config, in case the user changed something in the app settings
         requireActivity().updateTextColors(binding.videoHolder)
+        binding.bottomVideoTimeHolder.applyHxVideoChrome(requireContext())
         val allowVideoGestures = mConfig.allowVideoGestures
         mTextureView.beGoneIf(mConfig.gestureVideoPlayer || mIsPanorama)
         binding.videoSurfaceFrame.beGoneIf(mTextureView.isGone())

@@ -80,6 +80,7 @@ import com.harrix.gallery.extensions.shareMediumPath
 import com.harrix.gallery.extensions.showSystemUI
 import com.harrix.gallery.fragments.PlaybackSpeedFragment
 import com.harrix.gallery.helpers.VideoScreenshot
+import com.harrix.gallery.helpers.applyHxVideoChrome
 import com.harrix.gallery.helpers.applyVideoSpeedButtonMode
 import com.harrix.gallery.helpers.DRAG_THRESHOLD
 import com.harrix.gallery.helpers.EXOPLAYER_MAX_BUFFER_MS
@@ -197,6 +198,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
 
         mOriginalBrightness = window.updateBrightness(config.maxBrightness, mOriginalBrightness)
         updateTextColors(binding.videoPlayerHolder)
+        binding.bottomVideoTimeHolder.applyHxVideoChrome(this)
         applyVideoGestureSettings()
         updatePlaybackSpeedButton(config.playbackSpeed)
     }

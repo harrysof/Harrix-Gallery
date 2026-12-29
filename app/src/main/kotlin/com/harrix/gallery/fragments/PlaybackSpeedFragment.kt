@@ -1,11 +1,10 @@
 package com.harrix.gallery.fragments
 
-import android.graphics.drawable.LayerDrawable
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -16,6 +15,8 @@ import com.harrix.gallery.R
 import com.harrix.gallery.databinding.FragmentPlaybackSpeedBinding
 import com.harrix.gallery.extensions.config
 import com.harrix.gallery.helpers.Config
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.hxPanelDrawable
 import com.harrix.gallery.interfaces.PlaybackSpeedListener
 
 class PlaybackSpeedFragment : BottomSheetDialogFragment() {
@@ -34,18 +35,26 @@ class PlaybackSpeedFragment : BottomSheetDialogFragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val config = requireContext().config
+        val context = requireContext()
+        val config = context.config
         val binding = FragmentPlaybackSpeedBinding.inflate(inflater, container, false)
-        val background = ResourcesCompat.getDrawable(resources, org.fossify.commons.R.drawable.bottom_sheet_bg, requireContext().theme)
-        (background as LayerDrawable).findDrawableByLayerId(org.fossify.commons.R.id.bottom_sheet_background)
-            .applyColorFilter(requireContext().getProperBackgroundColor())
+        val palette = context.hxPalette()
+        val background = context.hxPanelDrawable(
+            fillAlpha = 0.92f,
+            radiusDp = 28f,
+            border = true,
+            topOnly = true,
+        )
 
         binding.apply {
             seekBar = playbackSpeedSeekbar
-            root.setBackgroundDrawable(background)
-            requireContext().updateTextColors(playbackSpeedHolder)
-            playbackSpeedSlow.applyColorFilter(requireContext().getProperTextColor())
-            playbackSpeedFast.applyColorFilter(requireContext().getProperTextColor())
+            root.background = background
+            root.clipToOutline = true
+            playbackSpeedTitle.setTextColor(palette.text)
+            playbackSpeedLabel.setTextColor(palette.text)
+            playbackSpeedSlow.imageTintList = ColorStateList.valueOf(palette.text)
+            playbackSpeedFast.imageTintList = ColorStateList.valueOf(palette.text)
+            playbackSpeedSeekbar.setColors(palette.text, palette.accent, palette.surface)
             playbackSpeedSlow.setOnClickListener { reduceSpeed() }
             playbackSpeedFast.setOnClickListener { increaseSpeed() }
             initSeekbar(playbackSpeedSeekbar, playbackSpeedLabel, config)

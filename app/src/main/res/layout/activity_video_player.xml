@@ -13,16 +13,16 @@
         android:layout_alignParentTop="true"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="@dimen/label_start_margin"
-        android:background="@drawable/playback_pill_background"
+        android:background="@drawable/hx_pill_bar"
         android:elevation="10dp"
-        android:paddingStart="@dimen/list_item_padding_horizontal"
-        android:paddingTop="@dimen/list_item_padding_vertical"
-        android:paddingEnd="@dimen/list_item_padding_horizontal"
-        android:paddingBottom="@dimen/list_item_padding_vertical"
+        android:fontFamily="@font/manrope_semibold"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
         android:text="@string/playback_speed_display_text"
         android:textColor="@android:color/white"
-        android:textSize="@dimen/list_secondary_text_size"
-        android:textStyle="bold"
+        android:textSize="12sp"
         android:visibility="gone"
         tools:visibility="visible" />
 
@@ -117,8 +117,13 @@
             android:id="@+id/video_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            app:contentInsetStartWithNavigation="8dp"
+            app:contentInsetEnd="0dp"
             app:menu="@menu/menu_video_player"
-            app:navigationIcon="@drawable/ic_arrow_left_vector" />
+            app:navigationIcon="@drawable/ic_arrow_left_vector"
+            app:titleTextAppearance="@style/Harrix.TextAppearance.ViewerTitle" />
 
     </com.google.android.material.appbar.AppBarLayout>
 </RelativeLayout>
