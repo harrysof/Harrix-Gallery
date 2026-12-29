@@ -16,9 +16,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/ripple_top_corners"
-            android:paddingStart="@dimen/activity_margin"
+            android:paddingStart="24dp"
             android:paddingTop="@dimen/bigger_margin"
-            android:paddingEnd="@dimen/activity_margin"
+            android:paddingEnd="24dp"
             android:paddingBottom="@dimen/bigger_margin">
 
             <org.fossify.commons.views.MyTextView
@@ -57,7 +57,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/rounded_corners" />
+                android:text="@string/rounded_corners" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
 
@@ -73,7 +74,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/show_thumbnail_video_duration" />
+                android:text="@string/show_thumbnail_video_duration" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
 
@@ -89,7 +91,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/show_image_file_types" />
+                android:text="@string/show_image_file_types" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
 
@@ -105,7 +108,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/mark_favorite_items" />
+                android:text="@string/mark_favorite_items" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
     </LinearLayout>

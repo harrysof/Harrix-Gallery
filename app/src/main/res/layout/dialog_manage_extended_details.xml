@@ -9,9 +9,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingLeft="@dimen/activity_margin"
+        android:paddingStart="24dp"
         android:paddingTop="@dimen/medium_margin"
-        android:paddingRight="@dimen/activity_margin">
+        android:paddingEnd="24dp">
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_name"
@@ -19,7 +19,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/filename" />
+            android:text="@string/filename" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_path"
@@ -27,7 +28,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/path" />
+            android:text="@string/path" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_size"
@@ -35,7 +37,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/size" />
+            android:text="@string/size" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_resolution"
@@ -43,7 +46,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/resolution" />
+            android:text="@string/resolution" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_last_modified"
@@ -51,7 +55,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/last_modified" />
+            android:text="@string/last_modified" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_date_taken"
@@ -59,7 +64,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/date_taken" />
+            android:text="@string/date_taken" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_camera"
@@ -67,7 +73,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/camera" />
+            android:text="@string/camera" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_exif"
@@ -75,7 +82,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/exif" />
+            android:text="@string/exif" android:minHeight="48dp"
+/>
 
         <org.fossify.commons.views.MyAppCompatCheckbox
             android:id="@+id/manage_extended_details_gps_coordinates"
@@ -83,7 +91,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/gps_coordinates" />
+            android:text="@string/gps_coordinates" android:minHeight="48dp"
+/>
 
     </LinearLayout>
 </ScrollView>

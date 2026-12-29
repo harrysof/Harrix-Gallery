@@ -9,9 +9,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingLeft="@dimen/activity_margin"
+        android:paddingStart="24dp"
         android:paddingTop="@dimen/activity_margin"
-        android:paddingRight="@dimen/activity_margin">
+        android:paddingEnd="24dp">
 
         <RelativeLayout
             android:id="@+id/dialog_folder_sample_holder"
@@ -31,7 +31,8 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="@dimen/medium_margin"
                 android:paddingBottom="@dimen/medium_margin"
-                android:text="@string/square" />
+                android:text="@string/square" android:minHeight="48dp"
+/>
 
             <org.fossify.commons.views.MyCompatRadioButton
                 android:id="@+id/dialog_radio_folder_rounded_corners"
@@ -39,7 +40,8 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="@dimen/medium_margin"
                 android:paddingBottom="@dimen/medium_margin"
-                android:text="@string/rounded_corners" />
+                android:text="@string/rounded_corners" android:minHeight="48dp"
+/>
 
         </RadioGroup>
 
@@ -58,7 +60,8 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="@dimen/medium_margin"
                 android:paddingBottom="@dimen/medium_margin"
-                android:text="@string/show_file_count_line" />
+                android:text="@string/show_file_count_line" android:minHeight="48dp"
+/>
 
             <org.fossify.commons.views.MyCompatRadioButton
                 android:id="@+id/dialog_radio_folder_count_brackets"
@@ -66,7 +69,8 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="@dimen/medium_margin"
                 android:paddingBottom="@dimen/medium_margin"
-                android:text="@string/show_file_count_brackets" />
+                android:text="@string/show_file_count_brackets" android:minHeight="48dp"
+/>
 
             <org.fossify.commons.views.MyCompatRadioButton
                 android:id="@+id/dialog_radio_folder_count_none"
@@ -74,7 +78,8 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="@dimen/medium_margin"
                 android:paddingBottom="@dimen/medium_margin"
-                android:text="@string/show_file_count_none" />
+                android:text="@string/show_file_count_none" android:minHeight="48dp"
+/>
         </RadioGroup>
 
         <include layout="@layout/divider" />
@@ -85,7 +90,8 @@
             android:layout_height="wrap_content"
             android:paddingTop="@dimen/activity_margin"
             android:paddingBottom="@dimen/activity_margin"
-            android:text="@string/limit_folder_title" />
+            android:text="@string/limit_folder_title" android:minHeight="48dp"
+/>
 
     </LinearLayout>
 </ScrollView>

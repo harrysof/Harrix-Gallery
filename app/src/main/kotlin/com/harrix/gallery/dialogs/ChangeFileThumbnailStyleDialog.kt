@@ -1,10 +1,11 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.content.DialogInterface
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.databinding.DialogChangeFileThumbnailStyleBinding
 import com.harrix.gallery.extensions.config
 import com.harrix.gallery.helpers.thumbnailSpacingItems
@@ -44,7 +45,7 @@ class ChangeFileThumbnailStyleDialog(
             .setPositiveButton(org.fossify.commons.R.string.ok, this)
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this)
+                activity.setupHarrixDialogStuff(binding.root, this)
             }
     }
 

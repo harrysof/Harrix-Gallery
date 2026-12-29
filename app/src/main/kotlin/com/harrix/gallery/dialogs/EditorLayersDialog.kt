@@ -19,6 +19,8 @@ import com.harrix.gallery.R
 import com.harrix.gallery.adapters.EditorLayersAdapter
 import com.harrix.gallery.databinding.DialogEditorLayersBinding
 import com.harrix.gallery.views.EditorLayersView
+import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.roundedDrawable
 import kotlin.math.roundToInt
 
 class EditorLayersDialog(
@@ -47,16 +49,17 @@ class EditorLayersDialog(
         get() = dialog.isShowing
 
     init {
-        val bg = activity.getProperBackgroundColor()
-        val contrast = bg.getContrastColor()
         val density = activity.resources.displayMetrics.density
-        val sheetDrawable = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadii = floatArrayOf(28f * density, 28f * density, 28f * density, 28f * density, 0f, 0f, 0f, 0f)
-            setColor(ColorUtils.blendARGB(bg, contrast, 0.07f))
-            setStroke((density + 0.5f).toInt(), ColorUtils.blendARGB(bg, contrast, 0.12f))
-        }
+        val palette = activity.hxPalette()
+        val sheetDrawable = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.92f),
+            cornerRadiusPx = 28f * density,
+            strokeColor = palette.border,
+            strokeWidthPx = density,
+            topOnly = true,
+        )
         binding.layersSheetRoot.setBackgroundDrawable(sheetDrawable)
+        binding.layersSheetRoot.clipToOutline = true
         dialog.setContentView(binding.layersSheetRoot)
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnDismissListener { onDismiss() }
@@ -67,6 +70,8 @@ class EditorLayersDialog(
 
         binding.layersAddLabel.setTextColor(primaryColor)
         binding.layersAddIcon.applyColorFilter(primaryColor)
+        binding.layersHandle.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(palette.fill(palette.text, 0.35f))
         binding.layersReset.applyColorFilter(textColor)
         binding.layersMoveDown.applyColorFilter(textColor)
         binding.layersMoveUp.applyColorFilter(textColor)

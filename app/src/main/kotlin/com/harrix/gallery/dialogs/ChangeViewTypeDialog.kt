@@ -1,9 +1,10 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
 import org.fossify.commons.helpers.VIEW_TYPE_LIST
 import com.harrix.gallery.databinding.DialogChangeViewTypeBinding
@@ -48,7 +49,7 @@ class ChangeViewTypeDialog(val activity: BaseSimpleActivity, val fromFoldersView
             .setPositiveButton(org.fossify.commons.R.string.ok) { dialog, which -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this)
+                activity.setupHarrixDialogStuff(binding.root, this)
             }
     }
 

@@ -1,5 +1,7 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import androidx.appcompat.app.AlertDialog
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
@@ -9,6 +11,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import com.harrix.gallery.R
 import com.harrix.gallery.databinding.DialogCompressImagesBinding
 import com.harrix.gallery.extensions.*
+import com.harrix.gallery.helpers.hxPanelDrawable
 import java.io.File
 import java.util.Locale
 
@@ -21,6 +24,11 @@ class CompressImagesDialog(
     private val binding = DialogCompressImagesBinding.inflate(activity.layoutInflater)
 
     init {
+        binding.compressSummaryCard.background = activity.hxPanelDrawable(
+            fillAlpha = 0.90f,
+            radiusDp = 24f,
+            border = true,
+        )
         setupSummary()
         setupControls()
 
@@ -29,7 +37,7 @@ class CompressImagesDialog(
             .setPositiveButton(R.string.compress, null)
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, 0, title) { alertDialog ->
+                activity.setupHarrixDialogStuff(binding.root, this, 0, title) { alertDialog ->
                     dialog = alertDialog
                     val positiveButton = alertDialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     val negativeButton = alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE)

@@ -1,9 +1,10 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.app.Activity
 import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.databinding.DialogConfirmDeleteFolderBinding
 
 class ConfirmDeleteFolderDialog(activity: Activity, message: String, warningMessage: String, val callback: () -> Unit) {
@@ -18,7 +19,7 @@ class ConfirmDeleteFolderDialog(activity: Activity, message: String, warningMess
             .setPositiveButton(org.fossify.commons.R.string.yes) { dialog, which -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.no, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this) { alertDialog ->
+                activity.setupHarrixDialogStuff(binding.root, this) { alertDialog ->
                     dialog = alertDialog
                 }
             }

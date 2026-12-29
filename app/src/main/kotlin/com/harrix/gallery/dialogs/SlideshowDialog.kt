@@ -1,11 +1,12 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.hideKeyboard
-import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.value
 import org.fossify.commons.models.RadioItem
 import com.harrix.gallery.R
@@ -75,7 +76,7 @@ class SlideshowDialog(val activity: BaseSimpleActivity, val callback: () -> Unit
             .setPositiveButton(org.fossify.commons.R.string.ok, null)
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this) { alertDialog ->
+                activity.setupHarrixDialogStuff(binding.root, this) { alertDialog ->
                     alertDialog.hideKeyboard()
                     alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         storeValues()

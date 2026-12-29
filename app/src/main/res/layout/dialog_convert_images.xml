@@ -85,7 +85,8 @@
                 android:checked="true"
                 android:paddingTop="@dimen/medium_margin"
                 android:paddingBottom="@dimen/medium_margin"
-                android:text="@string/format_jpg" />
+                android:text="@string/format_jpg" android:minHeight="48dp"
+/>
 
             <org.fossify.commons.views.MyCompatRadioButton
                 android:id="@+id/convert_format_png"
@@ -93,7 +94,8 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="@dimen/medium_margin"
                 android:paddingBottom="@dimen/medium_margin"
-                android:text="@string/format_png" />
+                android:text="@string/format_png" android:minHeight="48dp"
+/>
 
         </RadioGroup>
 

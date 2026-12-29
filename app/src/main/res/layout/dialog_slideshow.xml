@@ -52,7 +52,7 @@
             android:layout_below="@+id/interval_label"
             android:layout_marginTop="@dimen/medium_margin"
             android:background="?attr/selectableItemBackground"
-            android:paddingStart="@dimen/activity_margin"
+            android:paddingStart="24dp"
             android:paddingTop="@dimen/bigger_margin"
             android:paddingEnd="@dimen/bigger_margin"
             android:paddingBottom="@dimen/bigger_margin">
@@ -63,8 +63,8 @@
                 android:layout_height="wrap_content"
                 android:layout_centerVertical="true"
                 android:layout_toStartOf="@+id/animation_value"
-                android:paddingLeft="@dimen/medium_margin"
-                android:paddingRight="@dimen/medium_margin"
+                android:paddingStart="@dimen/medium_margin"
+                android:paddingEnd="@dimen/medium_margin"
                 android:text="@string/animation" />
 
             <org.fossify.commons.views.MyTextView
@@ -92,7 +92,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/include_videos" />
+                android:text="@string/include_videos" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
 
@@ -109,7 +110,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/include_gifs" />
+                android:text="@string/include_gifs" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
 
@@ -126,7 +128,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/random_order" />
+                android:text="@string/random_order" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
 
@@ -143,7 +146,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/move_backwards" />
+                android:text="@string/move_backwards" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
 
@@ -160,7 +164,8 @@
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/loop_slideshow" />
+                android:text="@string/loop_slideshow" android:minHeight="48dp"
+/>
 
         </RelativeLayout>
     </RelativeLayout>

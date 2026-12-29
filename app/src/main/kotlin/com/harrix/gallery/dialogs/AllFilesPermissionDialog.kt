@@ -1,10 +1,11 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.R
 
 class AllFilesPermissionDialog(
@@ -19,7 +20,7 @@ class AllFilesPermissionDialog(
         activity.getAlertDialogBuilder().setPositiveButton(R.string.all_files) { dialog, which -> positivePressed() }
             .setNeutralButton(R.string.media_only) { dialog, which -> neutralPressed() }
             .apply {
-                activity.setupDialogStuff(view, this) { alertDialog ->
+                activity.setupHarrixDialogStuff(view, this) { alertDialog ->
                     dialog = alertDialog
                 }
             }

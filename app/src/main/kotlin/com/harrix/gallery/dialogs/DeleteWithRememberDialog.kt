@@ -1,9 +1,10 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.app.Activity
 import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.databinding.DialogDeleteWithRememberBinding
 
 class DeleteWithRememberDialog(
@@ -21,7 +22,7 @@ class DeleteWithRememberDialog(
             .setPositiveButton(org.fossify.commons.R.string.yes) { dialog, which -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.no, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this) { alertDialog ->
+                activity.setupHarrixDialogStuff(binding.root, this) { alertDialog ->
                     dialog = alertDialog
                 }
             }

@@ -277,12 +277,15 @@ private fun OverflowButton(
             contentDescription = stringResource(R.string.more),
             onClick = { expanded = true },
         )
+        val menuShape = RoundedCornerShape(24.dp)
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = colors.surfaceHigh,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.widthIn(min = 220.dp),
+            containerColor = colors.surfaceHigh.copy(alpha = 0.92f),
+            shape = menuShape,
+            modifier = Modifier
+                .widthIn(min = 240.dp)
+                .border(1.dp, colors.border, menuShape),
         ) {
             actions.forEach { action ->
                 DropdownMenuItem(
@@ -291,7 +294,8 @@ private fun OverflowButton(
                             text = action.title,
                             color = if (action.enabled) colors.text else colors.text.copy(alpha = 0.38f),
                             fontFamily = ManropeFamily,
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
                         )
                     },
                     enabled = action.enabled,

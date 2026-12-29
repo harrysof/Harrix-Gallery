@@ -4,9 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingLeft="@dimen/activity_margin"
+    android:paddingStart="24dp"
     android:paddingTop="@dimen/activity_margin"
-    android:paddingRight="@dimen/activity_margin">
+    android:paddingEnd="24dp">
 
     <org.fossify.commons.views.MyTextInputLayout
         android:id="@+id/resize_image_width_hint"
@@ -69,6 +69,7 @@
         android:checked="true"
         android:paddingTop="@dimen/activity_margin"
         android:paddingBottom="@dimen/activity_margin"
-        android:text="@string/keep_aspect_ratio" />
+        android:text="@string/keep_aspect_ratio" android:minHeight="48dp"
+/>
 
 </RelativeLayout>

@@ -1,5 +1,7 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.content.DialogInterface
 import android.widget.RelativeLayout
 import com.bumptech.glide.Glide
@@ -27,7 +29,7 @@ class ChangeFolderThumbnailStyleDialog(val activity: BaseSimpleActivity, val cal
             .setPositiveButton(org.fossify.commons.R.string.ok, this)
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this) {
+                activity.setupHarrixDialogStuff(binding.root, this) {
                     setupStyle()
                     setupMediaCount()
                     updateSample()

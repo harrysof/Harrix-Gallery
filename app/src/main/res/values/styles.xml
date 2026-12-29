@@ -12,7 +12,12 @@
         <item name="android:spinnerDropDownItemStyle">@style/SpinnerItem.DropDownItem</item>
         <item name="buttonStyle">@style/MyTransparentButton</item>
         <item name="android:buttonStyle">@style/MyTransparentButton</item>
-        <item name="actionOverflowMenuStyle">@style/TopPopupMenu.Overflow.Dark</item>
+        <item name="actionOverflowMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="popupMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="materialAlertDialogTheme">@style/HarrixMaterialAlertDialogTheme</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/Harrix.PopupMenu.Text</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/Harrix.PopupMenu.Text</item>
         <item name="android:textColor">@color/default_text_color</item>
         <item name="android:colorControlHighlight">@color/activated_item_foreground</item>
         <item name="colorControlHighlight">@color/activated_item_foreground</item>
@@ -34,7 +39,12 @@
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="windowActionModeOverlay">true</item>
-        <item name="actionOverflowMenuStyle">@style/TopPopupMenu.Overflow.Dark</item>
+        <item name="actionOverflowMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="popupMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="materialAlertDialogTheme">@style/HarrixMaterialAlertDialogTheme</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/Harrix.PopupMenu.Text</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/Harrix.PopupMenu.Text</item>
         <item name="android:actionOverflowButtonStyle">@style/ActionMenuOverflowIcon</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:fontFamily">@font/manrope_regular</item>
@@ -42,6 +52,42 @@
     </style>
 
     <style name="AppTheme" parent="AppTheme.Base" />
+
+    <style name="HarrixPopupMenu" parent="@style/Widget.MaterialComponents.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/hx_menu_surface</item>
+        <item name="android:popupElevation">8dp</item>
+        <item name="android:dropDownVerticalOffset">4dp</item>
+        <item name="android:dropDownHorizontalOffset">-8dp</item>
+    </style>
+
+    <style name="Harrix.PopupMenu.Text" parent="">
+        <item name="android:textColor">@color/atelier_ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@font/manrope_medium</item>
+    </style>
+
+    <style name="HarrixMaterialAlertDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/atelier_surface</item>
+        <item name="colorOnSurface">@color/atelier_ink</item>
+        <item name="colorPrimary">@color/atelier_accent</item>
+        <item name="shapeAppearanceOverlay">@style/HarrixDialogShape</item>
+    </style>
+
+    <style name="HarrixDialogShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="TranslucentTheme" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimaryDark">@android:color/transparent</item>
+        <item name="materialAlertDialogTheme">@style/HarrixMaterialAlertDialogTheme</item>
+        <item name="actionOverflowMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="popupMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/HarrixPopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/Harrix.PopupMenu.Text</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/Harrix.PopupMenu.Text</item>
+        <item name="android:actionOverflowButtonStyle">@style/ActionMenuOverflowIcon</item>
+    </style>
 
     <!-- Shared Settings and sub-screen row styles -->
     <style name="SettingsSectionLabelStyle">

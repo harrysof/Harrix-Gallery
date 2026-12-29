@@ -1,5 +1,7 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.FilePickerDialog
@@ -12,7 +14,6 @@ import org.fossify.commons.extensions.humanizePath
 import org.fossify.commons.extensions.isAValidFilename
 import org.fossify.commons.extensions.isInDownloadDir
 import org.fossify.commons.extensions.isRestrictedWithSAFSdk30
-import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.showKeyboard
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.value
@@ -75,7 +76,7 @@ class SaveAsDialog(
             .setNegativeButton(org.fossify.commons.R.string.cancel) { dialog, which -> cancelCallback?.invoke() }
             .setOnCancelListener { cancelCallback?.invoke() }
             .apply {
-                activity.setupDialogStuff(
+                activity.setupHarrixDialogStuff(
                     view = binding.root,
                     dialog = this,
                     titleId = org.fossify.commons.R.string.save_as

@@ -909,7 +909,7 @@ class VideoEditorActivity : SimpleActivity() {
     }
 
     private fun createPopup(anchor: View): PopupMenu {
-        return PopupMenu(ContextThemeWrapper(this, R.style.VideoEditorDialogTheme), anchor)
+        return PopupMenu(ContextThemeWrapper(this, R.style.VideoEditorTheme), anchor)
     }
 
     private fun showRatioMenu() {

@@ -1,10 +1,11 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.content.DialogInterface
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.R
 import com.harrix.gallery.databinding.DialogChangeGroupingBinding
 import com.harrix.gallery.extensions.config
@@ -28,7 +29,7 @@ class ChangeGroupingDialog(val activity: BaseSimpleActivity, val path: String = 
             .setPositiveButton(org.fossify.commons.R.string.ok, this)
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, R.string.group_by)
+                activity.setupHarrixDialogStuff(binding.root, this, R.string.group_by)
             }
 
         setupGroupRadio()

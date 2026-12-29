@@ -1,11 +1,12 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperPrimaryColor
-import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
 import org.fossify.commons.views.MyGridLayoutManager
 import com.harrix.gallery.R
@@ -42,7 +43,7 @@ class PickMediumDialog(val activity: BaseSimpleActivity, val path: String, val c
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .setNeutralButton(R.string.other_folder) { dialogInterface, i -> showOtherFolder() }
             .apply {
-                activity.setupDialogStuff(binding.root, this, org.fossify.commons.R.string.select_photo) { alertDialog ->
+                activity.setupHarrixDialogStuff(binding.root, this, org.fossify.commons.R.string.select_photo) { alertDialog ->
                     dialog = alertDialog
                 }
             }

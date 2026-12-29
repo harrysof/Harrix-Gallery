@@ -1,5 +1,7 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.view.ViewGroup
 import android.widget.RadioGroup
 import org.fossify.commons.activities.BaseSimpleActivity
@@ -7,7 +9,6 @@ import org.fossify.commons.databinding.RadioButtonBinding
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getBasePath
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.databinding.DialogExcludeFolderBinding
 import com.harrix.gallery.extensions.config
 
@@ -36,7 +37,7 @@ class ExcludeFolderDialog(val activity: BaseSimpleActivity, val selectedPaths: L
             .setPositiveButton(org.fossify.commons.R.string.ok) { dialog, which -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this)
+                activity.setupHarrixDialogStuff(binding.root, this)
             }
     }
 

@@ -1,5 +1,7 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.graphics.Bitmap
 import androidx.appcompat.app.AlertDialog
 import com.bumptech.glide.Glide
@@ -10,6 +12,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import com.harrix.gallery.R
 import com.harrix.gallery.databinding.DialogConvertImagesBinding
 import com.harrix.gallery.extensions.*
+import com.harrix.gallery.helpers.hxPanelDrawable
 import java.io.File
 import java.util.Locale
 
@@ -25,6 +28,11 @@ class ConvertImagesDialog(
     private var selectedFormat = Bitmap.CompressFormat.JPEG
 
     init {
+        binding.convertSummaryCard.background = activity.hxPanelDrawable(
+            fillAlpha = 0.90f,
+            radiusDp = 24f,
+            border = true,
+        )
         setupSummary()
         setupControls()
 
@@ -33,7 +41,7 @@ class ConvertImagesDialog(
             .setPositiveButton(R.string.convert, null)
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, 0, title) { alertDialog ->
+                activity.setupHarrixDialogStuff(binding.root, this, 0, title) { alertDialog ->
                     dialog = alertDialog
                     val positiveButton = alertDialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     val negativeButton = alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE)

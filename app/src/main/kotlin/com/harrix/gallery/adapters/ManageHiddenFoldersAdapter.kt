@@ -103,10 +103,7 @@ class ManageHiddenFoldersAdapter(
 
     private fun showPopupMenu(view: View, folder: String) {
         finishActMode()
-        val theme = activity.getPopupMenuTheme()
-        val contextTheme = ContextThemeWrapper(activity, theme)
-
-        PopupMenu(contextTheme, view, Gravity.END).apply {
+        PopupMenu(activity, view, Gravity.END).apply {
             inflate(getActionMenuId())
             setOnMenuItemClickListener { item ->
                 val folderId = folder.hashCode()

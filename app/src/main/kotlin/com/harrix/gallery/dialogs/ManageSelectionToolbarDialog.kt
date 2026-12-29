@@ -1,5 +1,7 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -15,7 +17,6 @@ import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
-import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.views.MyAppCompatCheckbox
 import com.harrix.gallery.R
 import com.harrix.gallery.extensions.config
@@ -55,12 +56,12 @@ class ManageSelectionToolbarDialog(private val activity: BaseSimpleActivity) {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            setPadding(dp(20), dp(8), dp(20), dp(4))
+            setPadding(dp(24), dp(8), dp(24), dp(4))
         }
 
         val description = TextView(activity).apply {
             text = activity.getString(R.string.selection_toolbar_description)
-            textSize = 13f
+            textSize = 12f
             setTextColor(ColorUtils.setAlphaComponent(textColor, 180))
             typeface = ResourcesCompat.getFont(activity, R.font.manrope_regular) ?: Typeface.DEFAULT
         }
@@ -80,8 +81,8 @@ class ManageSelectionToolbarDialog(private val activity: BaseSimpleActivity) {
         setupTab(folderTab, activity.getString(R.string.selection_toolbar_folders))
         mediaTab.setOnClickListener { switchKind(SelectionKind.MEDIA) }
         folderTab.setOnClickListener { switchKind(SelectionKind.FOLDERS) }
-        tabRow.addView(mediaTab, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
-        tabRow.addView(folderTab, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4) })
+        tabRow.addView(mediaTab, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(4) })
+        tabRow.addView(folderTab, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(4) })
         content.addView(tabRow)
 
         checkboxHolder.orientation = LinearLayout.VERTICAL
@@ -108,14 +109,14 @@ class ManageSelectionToolbarDialog(private val activity: BaseSimpleActivity) {
             }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(content, this)
+                activity.setupHarrixDialogStuff(content, this)
             }
     }
 
     private fun setupTab(tab: TextView, label: String) {
         tab.text = label
         tab.gravity = Gravity.CENTER
-        tab.textSize = 13f
+        tab.textSize = 14f
         tab.typeface = ResourcesCompat.getFont(activity, R.font.manrope_semibold) ?: Typeface.DEFAULT_BOLD
         tab.isClickable = true
         tab.isFocusable = true
@@ -180,7 +181,7 @@ class ManageSelectionToolbarDialog(private val activity: BaseSimpleActivity) {
         groups.forEach { group ->
             val checkbox = MyAppCompatCheckbox(activity).apply {
                 text = group.label
-                textSize = 15f
+                textSize = 16f
                 setTextColor(textColor)
                 isChecked = group.keys.any { selection.contains(it) }
                 tag = group

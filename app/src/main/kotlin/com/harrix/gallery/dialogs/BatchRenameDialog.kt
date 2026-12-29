@@ -186,7 +186,11 @@ class BatchRenameDialog(
             refreshPreviewNow()
         }
 
-        binding.batchRenamePreviewCard.background = roundedDrawable(surfaceColor, 18, hairlineColor)
+        binding.batchRenamePreviewCard.background = roundedDrawable(
+            ColorUtils.setAlphaComponent(surfaceColor, 235),
+            24,
+            hairlineColor,
+        )
         binding.batchRenamePreviewTitle.setTextColor(mistColor)
         binding.batchRenameSummary.typeface = mediumFont
         binding.batchRenamePreviewList.layoutManager = LinearLayoutManager(activity)
@@ -215,8 +219,8 @@ class BatchRenameDialog(
                 typeface = semiboldFont
                 textSize = 13f
                 gravity = Gravity.CENTER
-                minHeight = dp(36)
-                setPadding(dp(14), 0, dp(14), 0)
+                minHeight = dp(48)
+                setPadding(dp(16), 0, dp(16), 0)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -230,7 +234,7 @@ class BatchRenameDialog(
             }
             val params = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(36)
+                dp(48)
             ).apply { marginEnd = dp(8) }
             binding.batchRenameTabRow.addView(tab, params)
             tabViews.add(tab)

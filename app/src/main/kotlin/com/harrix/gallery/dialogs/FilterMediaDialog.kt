@@ -1,8 +1,9 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.R
 import com.harrix.gallery.databinding.DialogFilterMediaBinding
 import com.harrix.gallery.extensions.config
@@ -26,7 +27,7 @@ class FilterMediaDialog(val activity: BaseSimpleActivity, val callback: (result:
             .setPositiveButton(org.fossify.commons.R.string.ok) { dialog, which -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, R.string.filter_media)
+                activity.setupHarrixDialogStuff(binding.root, this, R.string.filter_media)
             }
     }
 

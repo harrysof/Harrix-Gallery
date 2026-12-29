@@ -1,8 +1,9 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.activities.SimpleActivity
 import com.harrix.gallery.databinding.DialogStoragePermissionRequiredBinding
 
@@ -25,7 +26,7 @@ class StoragePermissionRequiredDialog(
                 onCancel()
             }
             .apply {
-                activity.setupDialogStuff(
+                activity.setupHarrixDialogStuff(
                     view = binding.root,
                     dialog = this,
                     cancelOnTouchOutside = false,

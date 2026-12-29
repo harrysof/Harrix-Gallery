@@ -1,12 +1,13 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.onSeekBarChangeListener
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.databinding.DialogSliderValueBinding
 
 class SliderValueDialog(
@@ -48,7 +49,7 @@ class SliderValueDialog(
             .setPositiveButton(org.fossify.commons.R.string.ok) { _, _ -> callback(value) }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this)
+                activity.setupHarrixDialogStuff(binding.root, this)
             }
     }
 }

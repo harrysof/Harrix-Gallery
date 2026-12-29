@@ -1,8 +1,9 @@
 package com.harrix.gallery.dialogs
 
+import com.harrix.gallery.extensions.setupHarrixDialogStuff
+
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getAlertDialogBuilder
-import org.fossify.commons.extensions.setupDialogStuff
 import com.harrix.gallery.databinding.DialogManageBottomActionsBinding
 import com.harrix.gallery.extensions.config
 import com.harrix.gallery.helpers.*
@@ -34,7 +35,7 @@ class ManageBottomActionsDialog(val activity: BaseSimpleActivity, val callback: 
             .setPositiveButton(org.fossify.commons.R.string.ok) { dialog, which -> dialogConfirmed() }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this)
+                activity.setupHarrixDialogStuff(binding.root, this)
             }
     }
 
