@@ -5,7 +5,6 @@
     android:id="@+id/dir_holder"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/album_grid_vertical_spacing"
     android:background="@drawable/bg_folder_card_rounded"
     android:clickable="true"
     android:clipToOutline="true"
@@ -21,17 +20,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <View
-        android:id="@+id/dir_scrim"
-        android:layout_width="0dp"
-        android:layout_height="128dp"
-        android:background="@drawable/bg_folder_card_scrim"
-        android:clickable="false"
-        android:focusable="false"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
-
     <ImageView
         android:id="@+id/dir_lock"
         android:layout_width="0dp"
@@ -41,22 +29,10 @@
         android:padding="@dimen/lock_padding"
         android:src="@drawable/ic_lock_vector"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <View
-        android:id="@+id/dir_border"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="@drawable/bg_folder_card_border"
-        android:clickable="false"
-        android:focusable="false"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintBottom_toBottomOf="@+id/dir_thumbnail"
+        app:layout_constraintEnd_toEndOf="@+id/dir_thumbnail"
+        app:layout_constraintStart_toStartOf="@+id/dir_thumbnail"
+        app:layout_constraintTop_toTopOf="@+id/dir_thumbnail" />
 
     <ImageView
         android:id="@+id/dir_pin"
@@ -68,8 +44,8 @@
         android:padding="5dp"
         android:src="@drawable/ic_pin_filled_vector"
         android:visibility="gone"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintStart_toStartOf="@+id/dir_thumbnail"
+        app:layout_constraintTop_toTopOf="@+id/dir_thumbnail" />
 
     <ImageView
         android:id="@+id/dir_check"
@@ -81,17 +57,17 @@
         android:padding="5dp"
         android:src="@drawable/ic_check_vector"
         android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintEnd_toEndOf="@+id/dir_thumbnail"
+        app:layout_constraintTop_toTopOf="@+id/dir_thumbnail" />
 
     <RelativeLayout
         android:id="@+id/dir_drag_handle_wrapper"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintEnd_toEndOf="@+id/dir_thumbnail"
+        app:layout_constraintStart_toStartOf="@+id/dir_thumbnail"
+        app:layout_constraintTop_toTopOf="@+id/dir_thumbnail">
 
         <ImageView
             android:id="@+id/dir_drag_handle"
@@ -106,51 +82,67 @@
 
     </RelativeLayout>
 
-    <TextView
-        android:id="@+id/photo_cnt"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/album_grid_inner_padding"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="14dp"
-        android:ellipsize="end"
-        android:fontFamily="@font/manrope_medium"
-        android:maxLines="1"
-        android:textColor="#B3FFFFFF"
-        android:textSize="12sp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/dir_location"
-        app:layout_constraintStart_toStartOf="parent"
-        tools:text="159" />
-
-    <TextView
-        android:id="@+id/dir_name"
+    <LinearLayout
+        android:id="@+id/dir_text_row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/album_grid_inner_padding"
-        android:layout_marginEnd="@dimen/album_grid_inner_padding"
-        android:layout_marginBottom="2dp"
-        android:ellipsize="end"
-        android:fontFamily="@font/manrope_semibold"
-        android:letterSpacing="-0.01"
-        android:maxLines="1"
-        android:textColor="@android:color/white"
-        android:textSize="16sp"
-        app:layout_constraintBottom_toTopOf="@+id/photo_cnt"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/album_grid_inner_padding"
+        android:paddingTop="8dp"
+        android:paddingEnd="@dimen/album_grid_inner_padding"
+        android:paddingBottom="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        tools:text="Camera" />
+        app:layout_constraintTop_toBottomOf="@+id/dir_thumbnail">
 
-    <ImageView
-        android:id="@+id/dir_location"
-        android:layout_width="@dimen/sd_card_icon_size"
-        android:layout_height="@dimen/sd_card_icon_size"
-        android:layout_marginEnd="@dimen/album_grid_inner_padding"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_sd_card_vector"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/photo_cnt"
+        <TextView
+            android:id="@+id/dir_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/manrope_semibold"
+            android:letterSpacing="-0.01"
+            android:maxLines="1"
+            android:textColor="@android:color/white"
+            android:textSize="15sp"
+            tools:text="Camera" />
+
+        <TextView
+            android:id="@+id/photo_cnt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/manrope_medium"
+            android:maxLines="1"
+            android:textColor="#B3FFFFFF"
+            android:textSize="13sp"
+            tools:text="159" />
+
+        <ImageView
+            android:id="@+id/dir_location"
+            android:layout_width="@dimen/sd_card_icon_size"
+            android:layout_height="@dimen/sd_card_icon_size"
+            android:layout_marginStart="6dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_sd_card_vector"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <View
+        android:id="@+id/dir_border"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/bg_folder_card_border"
+        android:clickable="false"
+        android:focusable="false"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/photo_cnt" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

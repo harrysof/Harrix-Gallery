@@ -2,6 +2,7 @@ package com.harrix.gallery.helpers
 
 import android.graphics.Rect
 import android.view.View
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.harrix.gallery.models.Medium
 import com.harrix.gallery.models.ThumbnailItem
@@ -22,38 +23,42 @@ class GridSpacingItemDecoration(
         val position = parent.getChildAdapterPosition(view)
         val medium = items.getOrNull(position) as? Medium ?: return
         val gridPositionToUse = if (useGridPosition) medium.gridPosition else position
-        val column = gridPositionToUse % spanCount
+        // Follow the live GridLayoutManager span count so cells stay aligned while a pinch
+        // reflow temporarily changes the column count before the settle callback refreshes this.
+        val liveSpanCount = ((parent.layoutManager as? GridLayoutManager)?.spanCount ?: spanCount)
+            .coerceAtLeast(1)
+        val column = gridPositionToUse % liveSpanCount
 
         if (isScrollingHorizontally) {
             if (addSideSpacing) {
-                outRect.top = spacing - column * spacing / spanCount
-                outRect.bottom = (column + 1) * spacing / spanCount
+                outRect.top = spacing - column * spacing / liveSpanCount
+                outRect.bottom = (column + 1) * spacing / liveSpanCount
                 outRect.right = spacing
 
-                if (position < spanCount) {
+                if (position < liveSpanCount) {
                     outRect.left = spacing
                 }
             } else {
-                outRect.top = column * spacing / spanCount
-                outRect.bottom = spacing - (column + 1) * spacing / spanCount
-                if (position >= spanCount) {
+                outRect.top = column * spacing / liveSpanCount
+                outRect.bottom = spacing - (column + 1) * spacing / liveSpanCount
+                if (position >= liveSpanCount) {
                     outRect.left = spacing
                 }
             }
         } else {
             if (addSideSpacing) {
-                outRect.left = spacing - column * spacing / spanCount
-                outRect.right = (column + 1) * spacing / spanCount
+                outRect.left = spacing - column * spacing / liveSpanCount
+                outRect.right = (column + 1) * spacing / liveSpanCount
                 outRect.bottom = spacing
 
-                if (position < spanCount && !useGridPosition) {
+                if (position < liveSpanCount && !useGridPosition) {
                     outRect.top = spacing
                 }
             } else {
-                outRect.left = column * spacing / spanCount
-                outRect.right = spacing - (column + 1) * spacing / spanCount
+                outRect.left = column * spacing / liveSpanCount
+                outRect.right = spacing - (column + 1) * spacing / liveSpanCount
 
-                if (gridPositionToUse >= spanCount) {
+                if (gridPositionToUse >= liveSpanCount) {
                     outRect.top = spacing
                 }
             }

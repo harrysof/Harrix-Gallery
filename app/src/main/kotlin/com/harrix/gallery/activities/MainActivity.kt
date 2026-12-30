@@ -79,6 +79,8 @@ import com.harrix.gallery.R
 import com.harrix.gallery.adapters.DirectoryAdapter
 import com.harrix.gallery.databases.GalleryDatabase
 import com.harrix.gallery.databinding.ActivityMainBinding
+import com.harrix.gallery.helpers.FOLDER_STYLE_ROUNDED_CORNERS
+import com.harrix.gallery.helpers.FolderGridSpacingDecoration
 import com.harrix.gallery.helpers.HomeSelectionBarController
 import com.harrix.gallery.helpers.SelectionKind
 import com.harrix.gallery.dialogs.ChangeSortingDialog
@@ -122,7 +124,6 @@ import com.harrix.gallery.helpers.GROUP_BY_LAST_MODIFIED_DAILY
 import com.harrix.gallery.helpers.GROUP_BY_LAST_MODIFIED_MONTHLY
 import com.harrix.gallery.helpers.GROUP_DESCENDING
 import com.harrix.gallery.helpers.LOCATION_INTERNAL
-import com.harrix.gallery.helpers.MAX_COLUMN_COUNT
 import com.harrix.gallery.helpers.MONTH_MILLISECONDS
 import com.harrix.gallery.helpers.MediaFetcher
 import com.harrix.gallery.helpers.PICKED_PATHS
@@ -151,6 +152,7 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
 import java.io.OutputStream
+import kotlin.math.roundToInt
 
 class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override var isSearchBarEnabled = true
@@ -199,6 +201,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private var mStoredPrimaryColor = 0
     private var mStoredStyleString = ""
     private var mSelectionBar: HomeSelectionBarController? = null
+    private lateinit var mFolderGridSpacing: FolderGridSpacingDecoration
     private val binding by viewBinding(ActivityMainBinding::inflate)
 
     override fun onCreateSelectionActionMode(callback: android.view.ActionMode.Callback): android.view.ActionMode? {
@@ -216,9 +219,13 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        mFolderGridSpacing = FolderGridSpacingDecoration(this)
+        binding.directoriesGrid.addItemDecoration(mFolderGridSpacing)
         binding.directoriesGrid.setupGridPinch(object : HxGridPinchController.Host {
             override fun canPinch(): Boolean =
                 config.viewTypeFolders == VIEW_TYPE_GRID && binding.directoriesGrid.adapter != null
+
+            override fun maxColumns(): Int = config.getFolderGridMaxColumns()
 
             override fun onSettleComplete(
                 columnCount: Int,
@@ -227,8 +234,9 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 layoutChanged: Boolean,
             ) {
                 if (isFinishing || isDestroyed) return
-                if (config.dirColumnCnt != columnCount) {
-                    config.dirColumnCnt = columnCount
+                val cappedColumns = columnCount.coerceIn(1, config.getFolderGridMaxColumns())
+                if (config.dirColumnCnt != cappedColumns) {
+                    config.dirColumnCnt = cappedColumns
                     refreshMenuItems()
                 }
                 if (layoutChanged && firstVisible != RecyclerView.NO_POSITION && lastVisible >= firstVisible) {
@@ -791,9 +799,8 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     }
 
     override fun deleteFolders(folders: ArrayList<File>) {
-        val fileDirItems = folders
-            .asSequence()
-            .filter { it.isDirectory }
+        val existingFolders = folders.filter { it.isDirectory } as ArrayList<File>
+        val fileDirItems = existingFolders
             .map { FileDirItem(it.absolutePath, it.name, true) }
             .toMutableList() as ArrayList<FileDirItem>
 
@@ -830,8 +837,8 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         val itemsToDelete = ArrayList<FileDirItem>()
         val filter = config.filterMedia
         val showHidden = config.shouldShowHidden
-        fileDirItems.filter { it.isDirectory }.forEach {
-            val files = File(it.path).listFiles()
+        existingFolders.forEach { folder ->
+            val files = folder.listFiles()
             files?.filter {
                 it.absolutePath.isMediaFile()
                         && (showHidden || !it.name.startsWith('.'))
@@ -843,19 +850,19 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             }?.mapTo(itemsToDelete) { it.toFileDirItem(applicationContext) }
         }
 
-        if (config.useRecycleBin) {
+        if (config.useRecycleBin && itemsToDelete.isNotEmpty()) {
             val pathsToDelete = ArrayList<String>()
             itemsToDelete.mapTo(pathsToDelete) { it.path }
 
             movePathsInRecycleBin(pathsToDelete) {
                 if (it) {
-                    deleteFilteredFileDirItems(itemsToDelete, folders)
+                    deleteFilteredFileDirItems(itemsToDelete, existingFolders)
                 } else {
                     toast(org.fossify.commons.R.string.unknown_error_occurred)
                 }
             }
         } else {
-            deleteFilteredFileDirItems(itemsToDelete, folders)
+            deleteFilteredFileDirItems(itemsToDelete, existingFolders)
         }
     }
 
@@ -863,26 +870,50 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         fileDirItems: ArrayList<FileDirItem>,
         folders: ArrayList<File>
     ) {
+        if (fileDirItems.isEmpty()) {
+            // Empty folders have nothing to pass to deleteFiles(); go straight to removing the
+            // folder itself instead of waiting on a callback that never runs.
+            finishFolderDeletion(folders)
+        } else {
+            deleteFiles(fileDirItems) {
+                finishFolderDeletion(folders)
+            }
+        }
+    }
+
+    private fun finishFolderDeletion(folders: ArrayList<File>) {
         val OTGPath = config.OTGPath
-        deleteFiles(fileDirItems) {
-            runOnUiThread {
-                refreshItems()
+        ensureBackgroundThread {
+            folders.filter { !getDoesFilePathExist(it.absolutePath, OTGPath) }.forEach {
+                directoryDB.deleteDirPath(it.absolutePath)
             }
 
-            ensureBackgroundThread {
-                folders.filter { !getDoesFilePathExist(it.absolutePath, OTGPath) }.forEach {
-                    directoryDB.deleteDirPath(it.absolutePath)
-                }
+            // The user explicitly chose to delete these folders, so always remove them once
+            // their media has been moved to the recycle bin / deleted. The global
+            // "delete empty folders after deleting their content" setting only controls
+            // automatic cleanup after deleting individual files.
+            val foldersToDelete = folders.filter { folder ->
+                folder.isDirectory
+                        && !folder.absolutePath.isDownloadsFolder()
+                        && folder.toFileDirItem(this).getProperFileCount(this, true) == 0
+            }
 
-                if (config.deleteEmptyFolders) {
-                    folders.filter {
-                        !it.absolutePath.isDownloadsFolder()
-                                && it.isDirectory
-                                && it.toFileDirItem(this).getProperFileCount(this, true) == 0
-                    }
-                        .forEach {
-                            tryDeleteFileDirItem(it.toFileDirItem(this), true, true)
+            if (foldersToDelete.isEmpty()) {
+                runOnUiThread {
+                    refreshItems()
+                }
+                return@ensureBackgroundThread
+            }
+
+            var remaining = foldersToDelete.size
+            foldersToDelete.forEach { folder ->
+                tryDeleteFileDirItem(folder.toFileDirItem(this), true, true) {
+                    remaining--
+                    if (remaining <= 0) {
+                        runOnUiThread {
+                            refreshItems()
                         }
+                    }
                 }
             }
         }
@@ -918,7 +949,28 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 )
         }
 
-        layoutManager.spanCount = config.dirColumnCnt
+        val maxColumns = config.getFolderGridMaxColumns()
+        val columns = config.dirColumnCnt.coerceIn(1, maxColumns)
+        if (columns != config.dirColumnCnt) {
+            config.dirColumnCnt = columns
+        }
+        layoutManager.spanCount = columns
+        updateFolderGridSpacing()
+    }
+
+    private fun updateFolderGridSpacing() {
+        val useRoundedLayout = config.viewTypeFolders == VIEW_TYPE_GRID &&
+            config.folderStyle == FOLDER_STYLE_ROUNDED_CORNERS && !config.scrollHorizontally
+        mFolderGridSpacing.enabled = useRoundedLayout
+        val side = resources.getDimensionPixelSize(R.dimen.album_grid_side_margin)
+        val halfGap = (resources.getDimension(R.dimen.album_grid_gap) / 2f).roundToInt()
+        val outerPadding = (side - halfGap).coerceAtLeast(0)
+        val horizontalPadding = if (useRoundedLayout) outerPadding else 0
+        val grid = binding.directoriesGrid
+        if (grid.paddingLeft != horizontalPadding || grid.paddingRight != horizontalPadding) {
+            grid.setPadding(horizontalPadding, grid.paddingTop, horizontalPadding, grid.paddingBottom)
+        }
+        grid.invalidateItemDecorations()
     }
 
     private fun setupListLayoutManager() {
@@ -930,6 +982,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
+        updateFolderGridSpacing()
     }
 
     private fun createNewFolder() {
@@ -944,8 +997,9 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     }
 
     private fun changeColumnCount() {
+        val maxColumns = config.getFolderGridMaxColumns()
         val items = ArrayList<RadioItem>()
-        for (i in 1..MAX_COLUMN_COUNT) {
+        for (i in 1..maxColumns) {
             items.add(
                 RadioItem(
                     id = i,
@@ -959,7 +1013,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         val currentColumnCount =
             (binding.directoriesGrid.layoutManager as MyGridLayoutManager).spanCount
         RadioGroupDialog(this, items, currentColumnCount) {
-            val newColumnCount = it as Int
+            val newColumnCount = (it as Int).coerceIn(1, maxColumns)
             if (currentColumnCount != newColumnCount) {
                 config.dirColumnCnt = newColumnCount
                 columnCountChanged()
@@ -969,7 +1023,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
     private fun columnCountChanged() {
         (binding.directoriesGrid.layoutManager as MyGridLayoutManager).spanCount =
-            config.dirColumnCnt
+            config.dirColumnCnt.coerceIn(1, config.getFolderGridMaxColumns())
         refreshMenuItems()
         getRecyclerAdapter()?.apply {
             notifyItemRangeChanged(0, dirs.size)
@@ -1532,6 +1586,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 }
             }.apply {
                 runOnUiThread {
+                    updateFolderGridSpacing()
                     binding.directoriesGrid.adapter = this
                     setupScrollDirection()
 

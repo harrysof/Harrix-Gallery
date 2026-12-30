@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Folder names and media counts on the home grid now sit below each folder card, with the count beside the name
+- Home folder columns are capped at the default count plus 2 (4 in the portrait grid) and media grid columns at the default plus 4 (7), including the column count menu
+
+### Fixed
+- Deleting an empty folder now removes it from disk and refreshes the home grid instead of leaving it behind and doing nothing
+- Explicitly deleting a folder now removes the folder itself even when automatic empty-folder cleanup is disabled
+- Grid cells keep identical sizes and alignment at every column count, including during and after pinch reflows
+- Thumbnails reload at the new cell size after pinching, including when returning to the default column count
+- Pinching out resets the grid to the first item instead of keeping a scrolled position
+- Pinching rapidly in and out no longer crashes the app
 
 ## [1.18.0] - 2026-12-30
 ### Added

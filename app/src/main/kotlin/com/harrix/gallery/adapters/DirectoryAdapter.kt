@@ -17,7 +17,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.ColorUtils
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -71,6 +70,7 @@ import org.fossify.commons.views.MyRecyclerView
 import com.harrix.gallery.R
 import com.harrix.gallery.dialogs.BatchRenameDialog
 import com.harrix.gallery.activities.MediaActivity
+import com.harrix.gallery.databinding.DirectoryItemGridHorizontalBinding
 import com.harrix.gallery.databinding.DirectoryItemGridRoundedCornersBinding
 import com.harrix.gallery.databinding.DirectoryItemGridSquareBinding
 import com.harrix.gallery.databinding.DirectoryItemListBinding
@@ -165,12 +165,14 @@ class DirectoryAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = when {
             isListViewType -> DirectoryItemListBinding.inflate(layoutInflater, parent, false)
+            scrollHorizontally -> DirectoryItemGridHorizontalBinding.inflate(layoutInflater, parent, false)
             useRoundedLayout -> DirectoryItemGridRoundedCornersBinding.inflate(layoutInflater, parent, false)
             else -> DirectoryItemGridSquareBinding.inflate(layoutInflater, parent, false)
         }
 
         val itemBinding = when (binding) {
             is DirectoryItemListBinding -> binding.toItemBinding()
+            is DirectoryItemGridHorizontalBinding -> binding.toItemBinding()
             is DirectoryItemGridRoundedCornersBinding -> binding.toItemBinding()
             is DirectoryItemGridSquareBinding -> binding.toItemBinding()
             else -> null
@@ -192,9 +194,6 @@ class DirectoryAdapter(
 
     override fun onBindViewHolder(holder: MyRecyclerViewAdapter.ViewHolder, position: Int) {
         val dir = dirs.getOrNull(position) ?: return
-        if (useRoundedLayout) {
-            applyRoundedCardSpacing(holder.itemView, position)
-        }
         holder.bindView(dir, true, !isPickIntent) { itemView, adapterPosition ->
             setupView(itemView, dir, holder)
         }
@@ -930,6 +929,7 @@ class DirectoryAdapter(
             )
         }
         bindItem(view).apply {
+            dirThumbnail.isHorizontalScrolling = scrollHorizontally
             dirPath?.text = "${directory.path.substringBeforeLast("/")}/"
             val thumbnailType = when {
                 directory.tmb.isVideoFast() -> TYPE_VIDEOS
@@ -1042,22 +1042,13 @@ class DirectoryAdapter(
 
             dirName.text = nameCount
 
-            if (useRoundedLayout || (!isListViewType && !useRoundedLayout)) {
-                val cardText = Color.WHITE
-                val cardCount = 0xB3FFFFFF.toInt()
-                dirName.setTextColor(cardText)
-                photoCnt.setTextColor(cardCount)
-                dirLocation.applyColorFilter(cardCount)
-            } else if (isListViewType) {
-                photoCnt.setTextColor(mutedColor)
-                dirName.setTextColor(palette.text)
-                dirLocation.applyColorFilter(mutedColor)
-            }
+            dirName.setTextColor(palette.text)
+            photoCnt.setTextColor(mutedColor)
+            dirLocation.applyColorFilter(mutedColor)
+            dirPin.applyColorFilter(mutedColor)
 
             if (isListViewType) {
                 dirPath?.setTextColor(mutedColor)
-                dirPin.applyColorFilter(mutedColor)
-                dirLocation.applyColorFilter(mutedColor)
                 dirDragHandle.beVisibleIf(isDragAndDropping)
             } else {
                 dirDragHandleWrapper?.beVisibleIf(isDragAndDropping)
@@ -1102,23 +1093,9 @@ class DirectoryAdapter(
     private fun bindItem(view: View): DirectoryItemBinding {
         return (view.getTag(R.id.directory_item_binding_tag) as? DirectoryItemBinding) ?: when {
             isListViewType -> DirectoryItemListBinding.bind(view).toItemBinding()
+            scrollHorizontally -> DirectoryItemGridHorizontalBinding.bind(view).toItemBinding()
             useRoundedLayout -> DirectoryItemGridRoundedCornersBinding.bind(view).toItemBinding()
             else -> DirectoryItemGridSquareBinding.bind(view).toItemBinding()
-        }
-    }
-
-    private fun applyRoundedCardSpacing(view: View, position: Int) {
-        val spanCount = (recyclerView.layoutManager as? GridLayoutManager)?.spanCount ?: 2
-        val column = position % spanCount
-        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
-        val side = resources.getDimensionPixelSize(R.dimen.album_grid_side_margin)
-        val halfGap = (resources.getDimension(R.dimen.album_grid_gap) / 2f).roundToInt()
-        val marginStart = if (column == 0) side else halfGap
-        val marginEnd = if (column == spanCount - 1) side else halfGap
-        if (lp.marginStart != marginStart || lp.marginEnd != marginEnd) {
-            lp.marginStart = marginStart
-            lp.marginEnd = marginEnd
-            view.layoutParams = lp
         }
     }
 

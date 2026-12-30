@@ -95,7 +95,6 @@ import com.harrix.gallery.helpers.GridSpacingItemDecoration
 import com.harrix.gallery.helpers.installPressFeedback
 import com.harrix.gallery.helpers.HxSharedElement
 import com.harrix.gallery.helpers.IS_IN_RECYCLE_BIN
-import com.harrix.gallery.helpers.MAX_COLUMN_COUNT
 import com.harrix.gallery.helpers.MediaFetcher
 import com.harrix.gallery.helpers.PATH
 import com.harrix.gallery.helpers.PICKED_PATHS
@@ -182,6 +181,8 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             override fun isAnchorablePosition(position: Int): Boolean =
                 getMediaAdapter()?.isASectionTitle(position) != true
 
+            override fun maxColumns(): Int = config.getMediaGridMaxColumns()
+
             override fun onSettleComplete(
                 columnCount: Int,
                 firstVisible: Int,
@@ -189,8 +190,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                 layoutChanged: Boolean,
             ) {
                 if (isFinishing || isDestroyed) return
-                if (config.mediaColumnCnt != columnCount) {
-                    config.mediaColumnCnt = columnCount
+                val cappedColumns = columnCount.coerceIn(1, config.getMediaGridMaxColumns())
+                if (config.mediaColumnCnt != cappedColumns) {
+                    config.mediaColumnCnt = cappedColumns
                     handleGridSpacing()
                     refreshMenuItems()
                 }
@@ -853,7 +855,12 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             )
         }
 
-        layoutManager.spanCount = config.mediaColumnCnt
+        val maxColumns = config.getMediaGridMaxColumns()
+        val columns = config.mediaColumnCnt.coerceIn(1, maxColumns)
+        if (columns != config.mediaColumnCnt) {
+            config.mediaColumnCnt = columns
+        }
+        layoutManager.spanCount = columns
         val adapter = getMediaAdapter()
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int {
@@ -908,8 +915,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     }
 
     private fun changeColumnCount() {
+        val maxColumns = config.getMediaGridMaxColumns()
         val items = ArrayList<RadioItem>()
-        for (i in 1..MAX_COLUMN_COUNT) {
+        for (i in 1..maxColumns) {
             items.add(
                 RadioItem(
                     id = i,
@@ -922,7 +930,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         val currentColumnCount = (binding.mediaGrid.layoutManager as MyGridLayoutManager).spanCount
         RadioGroupDialog(this, items, currentColumnCount) {
-            val newColumnCount = it as Int
+            val newColumnCount = (it as Int).coerceIn(1, maxColumns)
             if (currentColumnCount != newColumnCount) {
                 config.mediaColumnCnt = newColumnCount
                 columnCountChanged()
@@ -931,7 +939,8 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     }
 
     private fun columnCountChanged() {
-        (binding.mediaGrid.layoutManager as MyGridLayoutManager).spanCount = config.mediaColumnCnt
+        (binding.mediaGrid.layoutManager as MyGridLayoutManager).spanCount =
+            config.mediaColumnCnt.coerceIn(1, config.getMediaGridMaxColumns())
         handleGridSpacing()
         refreshMenuItems()
         getMediaAdapter()?.apply {

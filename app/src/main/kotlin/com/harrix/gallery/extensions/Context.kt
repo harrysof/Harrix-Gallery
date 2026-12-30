@@ -702,6 +702,13 @@ fun Context.loadImageBase(
             }
         )
 
+    // Pinch reflows reuse the same holders/ImageViews. Pin the request size to the view's
+    // current measured size so Glide builds a cache entry for the new cell size instead of
+    // handing back a bitmap decoded for the previous column count.
+    if (target.width > 0 && target.height > 0) {
+        options.override(target.width, target.height)
+    }
+
     // animation is only supported without rounded corners and the file must be a GIF or WEBP.
     if (animate && roundCorners == ROUNDED_CORNERS_NONE && (path.isGif() || path.isWebP())) {
         // this is required to make glide cache aware of changes

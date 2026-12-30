@@ -275,6 +275,9 @@ class Config(context: Context) : BaseConfig(context) {
         }
     )
 
+    fun getFolderGridMaxColumns(): Int =
+        (getDefaultDirectoryColumnCount() + MAX_FOLDER_EXTRA_COLUMNS).coerceAtMost(MAX_COLUMN_COUNT)
+
     var mediaColumnCnt: Int
         get() = prefs.getInt(getMediaColumnsField(), getDefaultMediaColumnCount())
         set(mediaColumnCnt) = prefs.edit().putInt(getMediaColumnsField(), mediaColumnCnt).apply()
@@ -303,6 +306,9 @@ class Config(context: Context) : BaseConfig(context) {
             R.integer.media_columns_vertical_scroll
         }
     )
+
+    fun getMediaGridMaxColumns(): Int =
+        (getDefaultMediaColumnCount() + MAX_MEDIA_EXTRA_COLUMNS).coerceAtMost(MAX_COLUMN_COUNT)
 
     var albumCovers: String
         get() = prefs.getString(ALBUM_COVERS, "")!!

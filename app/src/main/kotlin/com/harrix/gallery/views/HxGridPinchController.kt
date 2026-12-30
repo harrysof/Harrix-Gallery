@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.harrix.gallery.helpers.HxGridPinchMath
 import com.harrix.gallery.helpers.MAX_COLUMN_COUNT
+import com.harrix.gallery.helpers.cancelPressFeedback
 import java.util.ArrayDeque
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -37,6 +38,7 @@ class HxGridPinchController(
     interface Host {
         fun canPinch(): Boolean
         fun isAnchorablePosition(position: Int): Boolean = true
+        fun maxColumns(): Int = MAX_COLUMN_COUNT
         fun onSettleComplete(columnCount: Int, firstVisible: Int, lastVisible: Int, layoutChanged: Boolean)
     }
 
@@ -56,6 +58,8 @@ class HxGridPinchController(
     private var pinching = false
     private var consumingRemainder = false
     private var startSpan = 1
+    private var gestureStartSpan = 1
+    private var gestureHadReflow = false
     private var baseSpan = 1
     private var currentC = 1f
     private var adjustedStartDistance = 1f
@@ -100,9 +104,14 @@ class HxGridPinchController(
     private var deferredRelease: Boolean? = null
     private var settleTargetSpan = 1
     private var settleLayoutChanged = false
+    private var settleRefreshNeeded = false
+    private var settleResetToTop = false
     private var settleInitialVelocity = 0f
     private var settleStiffness = 620f
     private var settleDamping = 0.86f
+
+    private val maxColumns: Int
+        get() = host.maxColumns().coerceIn(1, MAX_COLUMN_COUNT)
 
     private val morphProgressProperty = object : FloatPropertyCompat<HxGridPinchController>("gridMorphProgress") {
         override fun getValue(obj: HxGridPinchController): Float = obj.morphProgress
@@ -254,6 +263,7 @@ class HxGridPinchController(
         val y0 = e.getY(0)
         val x1 = e.getX(1)
         val y1 = e.getY(1)
+        recyclerView.cancelPressFeedback()
         focalX = (x0 + x1) * 0.5f
         focalY = (y0 + y1) * 0.5f
         val rawStartDistance = hypot((x1 - x0).toDouble(), (y1 - y0).toDouble()).toFloat().coerceAtLeast(1f)
@@ -273,8 +283,13 @@ class HxGridPinchController(
         anchorBaseWidth = w
         anchorBaseHeight = h
 
-        startSpan = lm.spanCount.coerceIn(1, MAX_COLUMN_COUNT)
+        val cap = maxColumns
+        startSpan = lm.spanCount.coerceIn(1, cap)
+        gestureStartSpan = startSpan
         baseSpan = startSpan
+        gestureHadReflow = false
+        settleRefreshNeeded = false
+        settleResetToTop = false
         currentC = startSpan.toFloat()
         lastTickColumn = startSpan
         samples.clear()
@@ -303,6 +318,7 @@ class HxGridPinchController(
             adjustedStartDistance = adjustedStartDistance,
             distanceBias = distanceBias,
             fingerDistance = distance,
+            maxColumns = maxColumns,
         )
         lastEventTime = e.eventTime
         addSample(e.eventTime, currentC)
@@ -346,7 +362,7 @@ class HxGridPinchController(
     private fun desiredBaseSpan(c: Float): Int {
         // The epsilon prevents sensor jitter at the start of a pinch from immediately
         // reflowing the grid while still keeping the mapping deterministic and reversible.
-        return HxGridPinchMath.baseSpan(c)
+        return HxGridPinchMath.baseSpan(c, maxColumns)
     }
 
     private fun updateVisualForCurrentC() {
@@ -370,7 +386,7 @@ class HxGridPinchController(
     }
 
     private fun tickIfNeeded() {
-        val nearest = HxGridPinchMath.nearestSpan(currentC)
+        val nearest = HxGridPinchMath.nearestSpan(currentC, maxColumns)
         if (nearest != lastTickColumn) {
             lastTickColumn = nearest
             recyclerView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -392,11 +408,15 @@ class HxGridPinchController(
             if (lm.orientation == RecyclerView.VERTICAL) {
                 val start = recyclerView.paddingLeft.toFloat()
                 val end = (recyclerView.width - recyclerView.paddingRight).toFloat()
-                globalTx = globalTx.coerceIn(end * (1f - g), start * (1f - g))
+                val boundA = start * (1f - g)
+                val boundB = end * (1f - g)
+                globalTx = globalTx.coerceIn(minOf(boundA, boundB), maxOf(boundA, boundB))
             } else {
                 val start = recyclerView.paddingTop.toFloat()
                 val end = (recyclerView.height - recyclerView.paddingBottom).toFloat()
-                globalTy = globalTy.coerceIn(end * (1f - g), start * (1f - g))
+                val boundA = start * (1f - g)
+                val boundB = end * (1f - g)
+                globalTy = globalTy.coerceIn(minOf(boundA, boundB), maxOf(boundA, boundB))
             }
         }
     }
@@ -456,25 +476,31 @@ class HxGridPinchController(
     private fun beginReflow(newBase: Int) {
         if (pendingAction != PendingAction.NONE) return
         val lm = gridManager ?: return
+        val target = newBase.coerceIn(1, maxColumns)
         val snapshot = captureDisplayedRects()
         cancelAnimations()
         pendingAction = PendingAction.REFLOW
         pendingSnapshot = snapshot
-        pendingSpan = newBase
+        pendingSpan = target
+        gestureHadReflow = true
 
-        lm.spanCount = newBase
-        scrollAnchorIntoBaseLayout(lm, newBase, forSettle = false)
+        lm.spanCount = target
+        scrollAnchorIntoBaseLayout(lm, target, forSettle = false)
         recyclerView.requestLayout()
     }
 
     private fun scrollAnchorIntoBaseLayout(lm: GridLayoutManager, targetSpan: Int, forSettle: Boolean) {
+        if (forSettle && settleResetToTop) {
+            lm.scrollToPositionWithOffset(0, 0)
+            return
+        }
         if (anchorPosition == RecyclerView.NO_POSITION) return
         val offset = anchorScrollOffset(lm, targetSpan, forSettle)
         lm.scrollToPositionWithOffset(anchorPosition, offset)
     }
 
     private fun anchorScrollOffset(lm: GridLayoutManager, targetSpan: Int, forSettle: Boolean): Int {
-        val spans = targetSpan.coerceIn(1, MAX_COLUMN_COUNT)
+        val spans = targetSpan.coerceIn(1, maxColumns)
         val vertical = lm.orientation == RecyclerView.VERTICAL
         if (vertical) {
             val available = (recyclerView.width - recyclerView.paddingLeft - recyclerView.paddingRight)
@@ -568,10 +594,13 @@ class HxGridPinchController(
             return
         }
         val velocityC = if (canceled) 0f else releaseVelocityColumnsPerSecond()
-        val targetSpan = HxGridPinchMath.targetSpan(currentC, velocityC)
+        val cap = maxColumns
+        val targetSpan = HxGridPinchMath.targetSpan(currentC, velocityC, cap)
         val sourceSpan = baseSpan
         settleTargetSpan = targetSpan
         settleLayoutChanged = targetSpan != sourceSpan
+        settleResetToTop = targetSpan < gestureStartSpan
+        settleRefreshNeeded = gestureHadReflow || targetSpan != gestureStartSpan || settleResetToTop
         val speed = abs(velocityC)
         val fast = speed > 1.6f
         settleStiffness = if (fast) 860f else 620f
@@ -581,7 +610,7 @@ class HxGridPinchController(
 
         // Same column count: settle the canvas scale/translation directly. This avoids a
         // relayout and per-child loop entirely, which matters most at dense grids.
-        if (targetSpan == baseSpan && globalTransformActive && !morphActive) {
+        if (targetSpan == baseSpan && globalTransformActive && !morphActive && !settleResetToTop) {
             cancelAnimations()
             pendingAction = PendingAction.NONE
             pendingSnapshot = null
@@ -671,7 +700,8 @@ class HxGridPinchController(
             baseSpan = settleTargetSpan
             recyclerView.parent?.requestDisallowInterceptTouchEvent(false)
             recyclerView.invalidate()
-            notifySettleComplete(settleTargetSpan, false)
+            notifySettleComplete(settleTargetSpan, settleRefreshNeeded)
+            resetGestureFlags()
             clearGestureReferences()
             return
         }
@@ -691,14 +721,22 @@ class HxGridPinchController(
         currentC = settleTargetSpan.toFloat()
         recyclerView.parent?.requestDisallowInterceptTouchEvent(false)
         recyclerView.invalidate()
-        notifySettleComplete(settleTargetSpan, settleLayoutChanged)
+        notifySettleComplete(settleTargetSpan, settleLayoutChanged || settleRefreshNeeded)
+        resetGestureFlags()
         clearGestureReferences()
+    }
+
+    private fun resetGestureFlags() {
+        gestureHadReflow = false
+        settleRefreshNeeded = false
+        settleResetToTop = false
+        settleLayoutChanged = false
     }
 
     private fun finishTransientBeforeNewTouch() {
         if (pendingAction == PendingAction.REFLOW) {
             cancelAnimations()
-            val target = pendingSpan.coerceIn(1, MAX_COLUMN_COUNT)
+            val target = pendingSpan.coerceIn(1, maxColumns)
             pendingAction = PendingAction.NONE
             pendingSnapshot = null
             deferredRelease = null
@@ -717,6 +755,7 @@ class HxGridPinchController(
             recyclerView.parent?.requestDisallowInterceptTouchEvent(false)
             recyclerView.invalidate()
             notifySettleComplete(target, true)
+            resetGestureFlags()
             clearGestureReferences()
             return
         }
@@ -732,8 +771,8 @@ class HxGridPinchController(
             hasPendingSettle -> pendingSpan
             settleTargetSpan != 0 -> settleTargetSpan
             else -> baseSpan
-        }.coerceIn(1, MAX_COLUMN_COUNT)
-        val changed = settleLayoutChanged || target != baseSpan
+        }.coerceIn(1, maxColumns)
+        val changed = settleLayoutChanged || settleRefreshNeeded || target != baseSpan
         pendingAction = PendingAction.NONE
         pendingSnapshot = null
         globalSettleActive = false
@@ -752,10 +791,23 @@ class HxGridPinchController(
         recyclerView.parent?.requestDisallowInterceptTouchEvent(false)
         recyclerView.invalidate()
         notifySettleComplete(target, changed)
+        resetGestureFlags()
         clearGestureReferences()
     }
 
     private fun notifySettleComplete(columnCount: Int, layoutChanged: Boolean) {
+        if (recyclerView.isComputingLayout) {
+            recyclerView.post { deliverSettleComplete(columnCount, layoutChanged) }
+            return
+        }
+        deliverSettleComplete(columnCount, layoutChanged)
+    }
+
+    private fun deliverSettleComplete(columnCount: Int, layoutChanged: Boolean) {
+        if (recyclerView.isComputingLayout) {
+            recyclerView.post { deliverSettleComplete(columnCount, layoutChanged) }
+            return
+        }
         val lm = gridManager
         val first = lm?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
         val last = lm?.findLastVisibleItemPosition() ?: RecyclerView.NO_POSITION
@@ -777,6 +829,7 @@ class HxGridPinchController(
         globalTy = 0f
         recyclerView.parent?.requestDisallowInterceptTouchEvent(false)
         recyclerView.invalidate()
+        resetGestureFlags()
         clearGestureReferences()
     }
 
@@ -790,8 +843,8 @@ class HxGridPinchController(
             pendingAction != PendingAction.NONE -> pendingSpan
             settleTargetSpan != 0 -> settleTargetSpan
             else -> currentC.roundToInt()
-        }.coerceIn(1, MAX_COLUMN_COUNT)
-        val changed = target != baseSpan || settleLayoutChanged
+        }.coerceIn(1, maxColumns)
+        val changed = target != baseSpan || settleLayoutChanged || settleRefreshNeeded
         pendingAction = PendingAction.NONE
         pendingSnapshot = null
         morphActive = false
@@ -808,6 +861,7 @@ class HxGridPinchController(
         globalManagerSpan(target)
         recyclerView.parent?.requestDisallowInterceptTouchEvent(false)
         recyclerView.invalidate()
+        resetGestureFlags()
         clearGestureReferences()
         if (notifyHost) notifySettleComplete(target, changed)
     }

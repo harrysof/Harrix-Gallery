@@ -50,6 +50,18 @@ fun RecyclerView.installPressFeedback(useSpring: Boolean = false) {
         }
     }
 
+    // Pinch gestures take over cell transforms; drop any pressed-cell spring immediately so
+    // one cell cannot keep a different scale while the grid is scaling.
+    setTag(R.id.press_feedback_cancel_tag, Runnable {
+        pressedChild?.let { child ->
+            child.animate().cancel()
+            cancelSprings()
+            child.scaleX = 1f
+            child.scaleY = 1f
+        }
+        pressedChild = null
+    })
+
     fun release(animate: Boolean = true) {
         val child = pressedChild ?: return
         pressedChild = null
@@ -123,6 +135,10 @@ fun RecyclerView.installPressFeedback(useSpring: Boolean = false) {
             if (disallowIntercept) release()
         }
     })
+}
+
+fun RecyclerView.cancelPressFeedback() {
+    (getTag(R.id.press_feedback_cancel_tag) as? Runnable)?.run()
 }
 
 /**

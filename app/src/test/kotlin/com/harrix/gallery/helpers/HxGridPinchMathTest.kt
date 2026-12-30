@@ -67,6 +67,17 @@ class HxGridPinchMathTest {
     }
 
     @Test
+    fun customMaxColumnsCapsOrdinaryRangeAndElasticOverscroll() {
+        val upper = HxGridPinchMath.applyElasticResistance(200f, maxColumns = 4)
+        assertTrue(upper > 4f)
+        assertTrue(upper < 6f)
+        assertEquals(4, HxGridPinchMath.nearestSpan(upper, maxColumns = 4))
+        assertEquals(4, HxGridPinchMath.baseSpan(4.2f, maxColumns = 4))
+        assertEquals(4, HxGridPinchMath.targetSpan(4f, 80f, maxColumns = 4))
+        assertEquals(1, HxGridPinchMath.targetSpan(1f, -80f, maxColumns = 4))
+    }
+
+    @Test
     fun releaseProjectionUsesVelocityButStaysInRange() {
         assertEquals(3, HxGridPinchMath.targetSpan(3f, 0f))
         assertEquals(2, HxGridPinchMath.targetSpan(2.42f, 0f))
