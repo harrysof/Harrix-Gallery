@@ -1,0 +1,8 @@
+Added:
+- Atelier Noir redesign across home, viewer, editors, settings and dialogs
+- Rebuilt pinch-to-resize grid with live scaling, column morphing and elastic edges
+- Video controls styles: Transparent, Glossy and real-time blur
+- Two-level info sheet with full file properties
+
+Changed:
+- Swipe up in the viewer for details; video resolution now respects rotation

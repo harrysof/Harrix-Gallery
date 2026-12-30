@@ -6,6 +6,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-30
+### Added
+- Rebuilt pinch-to-resize gesture for the home folder grid and folder media grids, with live scaling, smooth column morphing, elastic bounds, haptic ticks, velocity-aware springs, preserved selection, and sharper thumbnails after settling
+- Video controls appearance settings with Transparent (separate panel and toolbar opacity), Glossy, and real-time blur styles (Android 12+, with Glossy fallback), plus a live preview
+- Two-level swipe-up info sheet in the photo and video viewer that merges the quick summary with full Properties, supports direct long-swipe to the expanded level, scrolling, and Back stepping
+
+### Changed
+- Applied the Atelier Noir redesign across the home screen, viewer, search, settings, dialogs, photo editor, video editor, and video player
+- Video and photo viewer properties are now shown only through the unified info sheet; the top-bar info icon was removed
+- Viewer resolution now respects video rotation metadata and matches between both sheet levels
+
+### Fixed
+- Pinch-to-resize no longer exits selection mode, applies a touch cooldown, or scrolls/opens items by accident
+- Video controls and the floating action toolbar now fade away with the info sheet and fullscreen playback
+- Info sheet text now clears the system navigation area
+
 ## [1.17.0] - 2026-12-15
 ### Added
 - Per-layer editing tools in the photo editor: crop a layer, erase parts of a layer with a brush, and restore erased parts by painting them back
