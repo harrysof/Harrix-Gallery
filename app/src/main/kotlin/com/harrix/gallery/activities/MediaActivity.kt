@@ -54,7 +54,6 @@ import org.fossify.commons.helpers.isRPlus
 import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.models.RadioItem
 import org.fossify.commons.views.MyGridLayoutManager
-import org.fossify.commons.views.MyRecyclerView
 import com.harrix.gallery.R
 import com.harrix.gallery.adapters.MediaAdapter
 import com.harrix.gallery.asynctasks.GetMediaAsynctask
@@ -116,6 +115,7 @@ import com.harrix.gallery.interfaces.MediaOperationsListener
 import com.harrix.gallery.models.Medium
 import com.harrix.gallery.models.ThumbnailItem
 import com.harrix.gallery.models.ThumbnailSection
+import com.harrix.gallery.views.HxGridPinchController
 import java.io.File
 import java.io.IOException
 
@@ -140,7 +140,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     private var mLastMediaHandler = Handler()
     private var mTempShowHiddenHandler = Handler()
     private var mCurrAsyncTask: GetMediaAsynctask? = null
-    private var mZoomListener: MyRecyclerView.MyZoomListener? = null
 
     private var mStoredAnimateGifs = true
     private var mStoredCropThumbnails = true
@@ -174,6 +173,32 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        binding.mediaGrid.setupGridPinch(object : HxGridPinchController.Host {
+            override fun canPinch(): Boolean {
+                val viewType = config.getFolderViewType(if (mShowAll) SHOW_ALL else mPath)
+                return viewType == VIEW_TYPE_GRID && binding.mediaGrid.adapter != null
+            }
+
+            override fun isAnchorablePosition(position: Int): Boolean =
+                getMediaAdapter()?.isASectionTitle(position) != true
+
+            override fun onSettleComplete(
+                columnCount: Int,
+                firstVisible: Int,
+                lastVisible: Int,
+                layoutChanged: Boolean,
+            ) {
+                if (isFinishing || isDestroyed) return
+                if (config.mediaColumnCnt != columnCount) {
+                    config.mediaColumnCnt = columnCount
+                    handleGridSpacing()
+                    refreshMenuItems()
+                }
+                if (layoutChanged && firstVisible != RecyclerView.NO_POSITION && lastVisible >= firstVisible) {
+                    getMediaAdapter()?.refreshVisibleThumbnails(firstVisible, lastVisible)
+                }
+            }
+        })
         binding.mediaGrid.installPressFeedback(useSpring = true)
 
         intent.apply {
@@ -527,7 +552,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         val currAdapter = binding.mediaGrid.adapter
         if (currAdapter == null) {
-            initZoomListener()
             MediaAdapter(
                 activity = this,
                 media = mMedia.clone() as ArrayList<ThumbnailItem>,
@@ -541,7 +565,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                     itemClicked(it.path)
                 }
             }.apply {
-                setupZoomListener(mZoomListener)
                 binding.mediaGrid.adapter = this
             }
 
@@ -851,7 +874,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        mZoomListener = null
     }
 
     private fun handleGridSpacing(media: ArrayList<ThumbnailItem> = mMedia) {
@@ -885,30 +907,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         }
     }
 
-    private fun initZoomListener() {
-        val viewType = config.getFolderViewType(if (mShowAll) SHOW_ALL else mPath)
-        if (viewType == VIEW_TYPE_GRID) {
-            val layoutManager = binding.mediaGrid.layoutManager as MyGridLayoutManager
-            mZoomListener = object : MyRecyclerView.MyZoomListener {
-                override fun zoomIn() {
-                    if (layoutManager.spanCount > 1) {
-                        reduceColumnCount()
-                        getMediaAdapter()?.finishActMode()
-                    }
-                }
-
-                override fun zoomOut() {
-                    if (layoutManager.spanCount < MAX_COLUMN_COUNT) {
-                        increaseColumnCount()
-                        getMediaAdapter()?.finishActMode()
-                    }
-                }
-            }
-        } else {
-            mZoomListener = null
-        }
-    }
-
     private fun changeColumnCount() {
         val items = ArrayList<RadioItem>()
         for (i in 1..MAX_COLUMN_COUNT) {
@@ -930,16 +928,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                 columnCountChanged()
             }
         }
-    }
-
-    private fun increaseColumnCount() {
-        config.mediaColumnCnt += 1
-        columnCountChanged()
-    }
-
-    private fun reduceColumnCount() {
-        config.mediaColumnCnt -= 1
-        columnCountChanged()
     }
 
     private fun columnCountChanged() {

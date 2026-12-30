@@ -176,6 +176,17 @@ class DirectoryAdapter(
             else -> null
         }
         itemBinding?.let { binding.root.setTag(R.id.directory_item_binding_tag, it) }
+        if (!isListViewType) {
+            // GridLayoutManager should own the span dimension so an already-decoded
+            // thumbnail cannot lock the cell to a previous column size during pinch reflow.
+            binding.root.layoutParams?.let { lp ->
+                if (scrollHorizontally) {
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                } else {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                }
+            }
+        }
         return createViewHolder(binding.root)
     }
 
@@ -860,6 +871,14 @@ class DirectoryAdapter(
             fillLockedFolders()
             notifyDataSetChanged()
             finishActMode()
+        }
+    }
+
+    fun refreshVisibleThumbnails(firstVisible: Int, lastVisible: Int) {
+        val start = firstVisible.coerceAtLeast(0)
+        val end = lastVisible.coerceAtMost(dirs.lastIndex)
+        if (start <= end) {
+            notifyItemRangeChanged(start, end - start + 1)
         }
     }
 

@@ -59,7 +59,11 @@ import com.harrix.gallery.fragments.VideoFragment
 import com.harrix.gallery.fragments.ViewPagerFragment
 import com.harrix.gallery.helpers.BOTTOM_ACTION_EDIT
 import com.harrix.gallery.helpers.applyHiddenMenuItems
+import com.harrix.gallery.helpers.HxVideoControlsStyle
+import com.harrix.gallery.helpers.HxVideoControlsStyler
+import com.harrix.gallery.helpers.HxVideoRealtimeBlur
 import com.harrix.gallery.helpers.applyPressScale
+import com.harrix.gallery.helpers.effectiveVideoControlsStyle
 import com.harrix.gallery.helpers.hxPalette
 import com.harrix.gallery.helpers.roundedDrawable
 import com.harrix.gallery.helpers.BOTTOM_ACTION_PROPERTIES
@@ -88,6 +92,8 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
     private var mFragment: ViewPagerFragment? = null
     private var mUri: Uri? = null
     private var mOriginalBrightness: Float? = null
+    private var mToolbarBlur: HxVideoRealtimeBlur? = null
+    private var mToolbarVideoStyleActive = false
 
     var mIsVideo = false
 
@@ -108,6 +114,14 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
 
         setupOptionsMenu()
         refreshMenuItems()
+        mToolbarBlur = HxVideoRealtimeBlur(
+            sourceProvider = { (mFragment as? VideoFragment)?.getVideoTextureView() },
+            activeProvider = {
+                mIsVideo && !mIsFullScreen && !isFinishing && !isDestroyed &&
+                    config.bottomActions && binding.bottomActions.root.isAttachedToWindow &&
+                    effectiveVideoControlsStyle(config.videoControlsStyle) == HxVideoControlsStyle.BLUR
+            }
+        )
         requestMediaPermissions {
             checkIntent(savedInstanceState)
         }
@@ -118,6 +132,20 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
         if (config.blackBackground) {
             binding.fragmentHolder.background = Color.BLACK.toDrawable()
         }
+        if (mIsVideo) {
+            updateBottomActionsColors()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        mToolbarBlur?.stop()
+    }
+
+    override fun onDestroy() {
+        mToolbarBlur?.release()
+        mToolbarBlur = null
+        super.onDestroy()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -125,7 +153,6 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
         initBottomActionsLayout()
     }
 
-    override fun onSwipeUp() {}
     override fun onSwipeDown(): Boolean = false
 
     fun refreshMenuItems() {
@@ -393,6 +420,29 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
             it.applyColorFilter(palette.text)
             it.applyPressScale()
         }
+        if (mIsVideo) {
+            val style = effectiveVideoControlsStyle(config.videoControlsStyle)
+            val targets = HxVideoControlsStyler.applyToolbar(
+                context = this,
+                binding = binding.bottomActions,
+                style = style,
+                opacityPercent = config.videoControlsToolbarOpacity,
+            )
+            mToolbarVideoStyleActive = true
+            mToolbarBlur?.setTargets(targets)
+            mToolbarBlur?.refresh()
+        } else if (mToolbarVideoStyleActive) {
+            mToolbarBlur?.setTargets(emptyList())
+            mToolbarBlur?.refresh()
+            HxVideoControlsStyler.applyToolbar(
+                context = this,
+                binding = binding.bottomActions,
+                style = HxVideoControlsStyle.TRANSPARENT,
+                opacityPercent = 92,
+                resetToPlain = true,
+            )
+            mToolbarVideoStyleActive = false
+        }
     }
 
     private fun initBottomActionsLayout() {
@@ -457,6 +507,7 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
         if (!binding.bottomActions.root.isGone()) {
             binding.bottomActions.root.animate().alpha(newAlpha).start()
         }
+        if (mIsFullScreen) mToolbarBlur?.stop() else mToolbarBlur?.refresh()
 
         binding.fragmentViewerToolbar.animate().alpha(newAlpha).withStartAction {
             binding.fragmentViewerToolbar.beVisible()

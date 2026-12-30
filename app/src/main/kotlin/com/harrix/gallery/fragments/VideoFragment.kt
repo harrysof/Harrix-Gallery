@@ -87,8 +87,11 @@ import com.harrix.gallery.helpers.HxGestureZoom
 import com.harrix.gallery.helpers.MEDIUM
 import com.harrix.gallery.helpers.SHOULD_INIT_FRAGMENT
 import com.harrix.gallery.helpers.VideoScreenshot
-import com.harrix.gallery.helpers.applyHxVideoChrome
+import com.harrix.gallery.helpers.HxVideoControlsStyle
+import com.harrix.gallery.helpers.HxVideoControlsStyler
+import com.harrix.gallery.helpers.HxVideoRealtimeBlur
 import com.harrix.gallery.helpers.applyVideoSpeedButtonMode
+import com.harrix.gallery.helpers.effectiveVideoControlsStyle
 import com.harrix.gallery.interfaces.PlaybackSpeedListener
 import com.harrix.gallery.models.Medium
 import com.harrix.gallery.views.MediaSideScroll
@@ -125,6 +128,8 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     var mIsPlaying = false
 
     private var mExoPlayer: ExoPlayer? = null
+    private var mVideoChromeBlur: HxVideoRealtimeBlur? = null
+    private var mSheetChromeFade = 0f
     private var mVideoSize = Point(1, 1)
     private var mTimerHandler = Handler()
 
@@ -402,7 +407,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         mConfig =
             requireContext().config      // make sure we get a new config, in case the user changed something in the app settings
         requireActivity().updateTextColors(binding.videoHolder)
-        binding.bottomVideoTimeHolder.applyHxVideoChrome(requireContext())
+        applyVideoControlsAppearance()
         val allowVideoGestures = mConfig.allowVideoGestures
         mTextureView.beGoneIf(mConfig.gestureVideoPlayer || mIsPanorama)
         binding.videoSurfaceFrame.beGoneIf(mTextureView.isGone())
@@ -413,7 +418,43 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         applyVideoGestureSettings()
         updatePlaybackSpeedButton(mConfig.playbackSpeed)
         initTimeHolder()
+        setSheetChromeFade(if (listener?.isDetailsSheetVisible() == true) 1f else 0f)
         storeStateVariables()
+    }
+
+    /** Fades the floating video controls as the info sheet rises, and restores them on close. */
+    fun setSheetChromeFade(fade: Float) {
+        mSheetChromeFade = fade.coerceIn(0f, 1f)
+        if (!::mTimeHolder.isInitialized) return
+        mTimeHolder.animate().cancel()
+        mTimeHolder.alpha = 1f - mSheetChromeFade
+        mVideoChromeBlur?.refresh()
+    }
+
+    fun getVideoTextureView(): TextureView? = if (::binding.isInitialized) binding.videoSurface else null
+
+    private fun applyVideoControlsAppearance() {
+        if (!::binding.isInitialized) return
+        val style = effectiveVideoControlsStyle(mConfig.videoControlsStyle)
+        val targets = HxVideoControlsStyler.applyDock(
+            context = requireContext(),
+            binding = binding.bottomVideoTimeHolder,
+            style = style,
+            opacityPercent = mConfig.videoControlsPanelOpacity,
+        )
+        if (mVideoChromeBlur == null) {
+            mVideoChromeBlur = HxVideoRealtimeBlur(
+                sourceProvider = { getVideoTextureView() },
+                activeProvider = {
+                    ::binding.isInitialized && mIsFragmentVisible && !mIsFullscreen &&
+                        mSheetChromeFade < 0.98f &&
+                        effectiveVideoControlsStyle(mConfig.videoControlsStyle) == HxVideoControlsStyle.BLUR &&
+                        binding.bottomVideoTimeHolder.videoTimeHolder.isAttachedToWindow
+                }
+            )
+        }
+        mVideoChromeBlur?.setTargets(targets)
+        mVideoChromeBlur?.refresh()
     }
 
     private fun applyVideoGestureSettings() {
@@ -425,6 +466,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
 
     override fun onPause() {
         super.onPause()
+        mVideoChromeBlur?.stop()
         storeStateVariables()
         pauseVideo()
         if (mStoredRememberLastVideoPosition && mIsFragmentVisible && mWasVideoStarted) {
@@ -438,6 +480,8 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         if (mIsLongPressActive && ::binding.isInitialized) {
             stopHoldSpeedMultiplierGesture()
         }
+        mVideoChromeBlur?.release()
+        mVideoChromeBlur = null
         super.onDestroyView()
     }
 
@@ -455,6 +499,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         }
 
         mIsFragmentVisible = menuVisible
+        if (!menuVisible) mVideoChromeBlur?.stop() else mVideoChromeBlur?.refresh()
         val shouldPlayVideo = mWasFragmentInit && menuVisible && mConfig.autoplayVideos && !mConfig.gestureVideoPlayer
         if (shouldPlayVideo) playVideo()
     }
@@ -686,6 +731,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
 
     override fun fullscreenToggled(isFullscreen: Boolean) {
         mIsFullscreen = isFullscreen
+        if (isFullscreen) mVideoChromeBlur?.stop() else mVideoChromeBlur?.refresh()
 
         mSeekBar.setOnSeekBarChangeListener(if (mIsFullscreen) null else this)
         arrayOf(

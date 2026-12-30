@@ -18,10 +18,14 @@ abstract class ViewPagerFragment : Fragment() {
     private var mTouchDownTime = 0L
     private var mTouchDownX = 0f
     private var mTouchDownY = 0f
+    private var mLastRawY = 0f
+    private var mLastMoveTime = 0L
+    private var mSmoothedVelocityY = 0f
     private var mIgnoreCloseDown = false
     private var mDragActive = false
     private var mSheetWasVisible = false
-    private var mSheetDragActive = false
+    private var mContentSheetDragging = false
+    private var mExternalSwipeDragging = false
     private var mSnapSpring: SpringAnimation? = null
 
     abstract fun fullscreenToggled(isFullscreen: Boolean)
@@ -41,15 +45,23 @@ abstract class ViewPagerFragment : Fragment() {
 
         fun isFullScreen(): Boolean
 
-        fun onSwipeUp()
-
         fun onSwipeDown(): Boolean
 
         fun isDetailsSheetVisible(): Boolean = false
 
-        fun onDetailsSheetDrag(dy: Float) {}
+        /** A vertical drag on the viewer content while the info sheet is visible. */
+        fun onDetailsSheetContentDragStart(): Boolean = false
 
-        fun onDetailsSheetCancel() {}
+        fun onDetailsSheetContentDrag(deltaY: Float) {}
+
+        fun onDetailsSheetContentDragEnd(deltaY: Float, velocityY: Float, canceled: Boolean) {}
+
+        /** An upward drag beginning on the viewer content while the info sheet is closed. */
+        fun onDetailsSheetSwipeUpStart(): Boolean = false
+
+        fun onDetailsSheetSwipeUpDrag(distanceUp: Float, velocityUp: Float) {}
+
+        fun onDetailsSheetSwipeUpEnd(distanceUp: Float, velocityUp: Float, canceled: Boolean) {}
     }
 
     fun getPathToLoad(medium: Medium): String {
@@ -62,12 +74,19 @@ abstract class ViewPagerFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        if (mContentSheetDragging) {
+            listener?.onDetailsSheetContentDragEnd(0f, 0f, true)
+        }
+        if (mExternalSwipeDragging) {
+            listener?.onDetailsSheetSwipeUpEnd(0f, 0f, true)
+        }
         mSnapSpring?.cancel()
         mSnapSpring = null
         view?.animate()?.cancel()
         mDragActive = false
-        mSheetDragActive = false
         mSheetWasVisible = false
+        mContentSheetDragging = false
+        mExternalSwipeDragging = false
         super.onDestroyView()
     }
 
@@ -76,15 +95,20 @@ abstract class ViewPagerFragment : Fragment() {
         if (!isAdded || view == null) return
         val allowDownGesture = ctx.config.allowDownGesture
         val density = resources.displayMetrics.density
+        val now = event.eventTime
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 mTouchDownTime = System.currentTimeMillis()
                 mTouchDownX = event.rawX
                 mTouchDownY = event.rawY
+                mLastRawY = event.rawY
+                mLastMoveTime = now
+                mSmoothedVelocityY = 0f
                 mIgnoreCloseDown = false
                 mDragActive = false
                 mSheetWasVisible = listener?.isDetailsSheetVisible() == true
-                mSheetDragActive = false
+                mContentSheetDragging = false
+                mExternalSwipeDragging = false
                 mSnapSpring?.cancel()
                 view?.animate()?.cancel()
             }
@@ -92,35 +116,69 @@ abstract class ViewPagerFragment : Fragment() {
             MotionEvent.ACTION_POINTER_DOWN -> {
                 mIgnoreCloseDown = true
                 mDragActive = false
-                if (mSheetDragActive) {
-                    mSheetDragActive = false
-                    listener?.onDetailsSheetCancel()
+                if (mContentSheetDragging) {
+                    mContentSheetDragging = false
+                    listener?.onDetailsSheetContentDragEnd(
+                        event.rawY - mTouchDownY,
+                        currentVelocityY(now),
+                        true
+                    )
+                }
+                if (mExternalSwipeDragging) {
+                    mExternalSwipeDragging = false
+                    listener?.onDetailsSheetSwipeUpEnd(
+                        mTouchDownY - event.rawY,
+                        -currentVelocityY(now),
+                        true
+                    )
                 }
                 if (allowDownGesture) view?.let { snapBack(it, density, false) }
             }
 
             MotionEvent.ACTION_MOVE -> {
+                val dy = event.rawY - mTouchDownY
+                val dx = event.rawX - mTouchDownX
+                trackVelocity(event.rawY, now)
+
                 if (mSheetWasVisible) {
-                    val target = view
-                    val dy = event.rawY - mTouchDownY
-                    val dx = event.rawX - mTouchDownX
-                    if (!mSheetDragActive && !mIgnoreCloseDown) {
-                        val slop = 6f * density
-                        if (dy > slop && abs(dy) > abs(dx)) {
-                            mSheetDragActive = true
-                            target?.animate()?.cancel()
+                    if (mIgnoreCloseDown) return
+                    if (!mContentSheetDragging) {
+                        if (abs(dy) > 2f * density && abs(dy) > abs(dx) * 1.05f) {
+                            if (listener?.onDetailsSheetContentDragStart() == true) {
+                                mContentSheetDragging = true
+                                mSnapSpring?.cancel()
+                                view?.animate()?.cancel()
+                            }
                         }
                     }
-                    if (mSheetDragActive) {
-                        listener?.onDetailsSheetDrag(dy.coerceAtLeast(0f))
+                    if (mContentSheetDragging) {
+                        listener?.onDetailsSheetContentDrag(dy)
                     }
+                    return
+                }
+
+                if (mExternalSwipeDragging) {
+                    val distanceUp = (mTouchDownY - event.rawY).coerceAtLeast(0f)
+                    listener?.onDetailsSheetSwipeUpDrag(distanceUp, -currentVelocityY(now))
+                    return
+                }
+
+                // While closed, an upward drag that is predominantly vertical belongs to the
+                // info sheet. It starts moving on the first few pixels instead of waiting for
+                // an up-swipe to finish.
+                if (!mIgnoreCloseDown &&
+                    dy < -2f * density &&
+                    abs(dy) > abs(dx) * 1.08f &&
+                    listener?.onDetailsSheetSwipeUpStart() == true
+                ) {
+                    mExternalSwipeDragging = true
+                    mDragActive = false
+                    listener?.onDetailsSheetSwipeUpDrag(-dy, -currentVelocityY(now))
                     return
                 }
 
                 if (!allowDownGesture || mIgnoreCloseDown) return
                 val target = view ?: return
-                val dy = event.rawY - mTouchDownY
-                val dx = event.rawX - mTouchDownX
                 if (!mDragActive) {
                     val slop = 9f * density
                     if (dy > slop && abs(dy) > abs(dx) * 1.25f) {
@@ -139,26 +197,31 @@ abstract class ViewPagerFragment : Fragment() {
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val canceled = event.actionMasked == MotionEvent.ACTION_CANCEL
                 val target = view
                 val dy = event.rawY - mTouchDownY
                 val dx = event.rawX - mTouchDownX
-                val duration = System.currentTimeMillis() - mTouchDownTime
+                val velocityY = currentVelocityY(now)
+
+                if (mContentSheetDragging) {
+                    mContentSheetDragging = false
+                    mSheetWasVisible = false
+                    mIgnoreCloseDown = false
+                    mDragActive = false
+                    listener?.onDetailsSheetContentDragEnd(dy, velocityY, canceled)
+                    return
+                }
+
+                if (mExternalSwipeDragging) {
+                    mExternalSwipeDragging = false
+                    mIgnoreCloseDown = false
+                    mDragActive = false
+                    listener?.onDetailsSheetSwipeUpEnd((mTouchDownY - event.rawY).coerceAtLeast(0f), -velocityY, canceled)
+                    return
+                }
 
                 if (mSheetWasVisible) {
-                    val verticalDown = abs(dy) > abs(dx) && dy > 0f
-                    val shouldDismissSheet = event.actionMasked == MotionEvent.ACTION_UP &&
-                            verticalDown &&
-                            (mSheetDragActive || dy > 56f * density)
-                    if (shouldDismissSheet) {
-                        val handled = listener?.onSwipeDown() == true
-                        if (!handled && mSheetDragActive) {
-                            listener?.onDetailsSheetCancel()
-                        }
-                    } else if (mSheetDragActive) {
-                        listener?.onDetailsSheetCancel()
-                    }
                     mSheetWasVisible = false
-                    mSheetDragActive = false
                     mIgnoreCloseDown = false
                     mDragActive = false
                     return
@@ -168,33 +231,15 @@ abstract class ViewPagerFragment : Fragment() {
                 mDragActive = false
                 val threshold = 72f * density
 
-                val isUpSwipe = event.actionMasked == MotionEvent.ACTION_UP &&
-                        !mIgnoreCloseDown &&
-                        abs(dy) > abs(dx) * 1.25f &&
-                        dy < -threshold
-                if (isUpSwipe) {
-                    if (target != null) snapBack(target, density, false)
-                    mIgnoreCloseDown = false
-                    listener?.onSwipeUp()
-                    return
-                }
-
                 val shouldClose = target != null &&
-                        event.actionMasked == MotionEvent.ACTION_UP &&
+                        !canceled &&
                         allowDownGesture &&
                         !mIgnoreCloseDown &&
                         abs(dy) > abs(dx) &&
-                        (if (wasDrag) dy > threshold else dy > threshold && duration < 320)
+                        (if (wasDrag) dy > threshold else dy > threshold && System.currentTimeMillis() - mTouchDownTime < 320)
                 if (target != null) {
                     if (shouldClose) {
-                        val handledBySheet = listener?.onSwipeDown() == true
-                        if (handledBySheet) {
-                            snapBack(target, density, true)
-                        } else {
-                            closeWithDrag(target, density)
-                        }
-                    } else if (allowDownGesture && abs(dy) > abs(dx) && dy > threshold && listener?.onSwipeDown() == true) {
-                        snapBack(target, density, true)
+                        closeWithDrag(target, density)
                     } else if (wasDrag || target.translationY != 0f || target.alpha != 1f || target.scaleX != 1f) {
                         snapBack(target, density, true)
                     }
@@ -202,6 +247,23 @@ abstract class ViewPagerFragment : Fragment() {
                 mIgnoreCloseDown = false
             }
         }
+    }
+
+    private fun trackVelocity(rawY: Float, eventTime: Long) {
+        val dt = eventTime - mLastMoveTime
+        if (dt > 0L) {
+            val instant = (rawY - mLastRawY) * 1000f / dt.toFloat()
+            mSmoothedVelocityY = if (mSmoothedVelocityY == 0f) instant else {
+                mSmoothedVelocityY * 0.65f + instant * 0.35f
+            }
+            mLastRawY = rawY
+            mLastMoveTime = eventTime
+        }
+    }
+
+    private fun currentVelocityY(now: Long): Float {
+        if (now - mLastMoveTime > 120L) return 0f
+        return mSmoothedVelocityY
     }
 
     private fun snapBack(target: View, density: Float, animate: Boolean) {

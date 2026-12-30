@@ -172,6 +172,18 @@ class MediaAdapter(
             else -> null
         }
         mediaBinding?.let { binding.root.setTag(R.id.media_item_binding_tag, it) }
+        if (!isListViewType) {
+            // Let GridLayoutManager drive the span dimension exactly. With wrap_content the
+            // ImageView's already-loaded drawable can pin the cell to its old size when the
+            // user pinches across column counts.
+            binding.root.layoutParams?.let { lp ->
+                if (scrollHorizontally) {
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+                } else {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                }
+            }
+        }
         return createViewHolder(binding.root)
     }
 
@@ -705,6 +717,14 @@ class MediaAdapter(
     private fun getFirstSelectedItemPath() = getItemWithKey(selectedKeys.first())?.path
 
     private fun getItemWithKey(key: Int): Medium? = media.firstOrNull { (it as? Medium)?.path?.hashCode() == key } as? Medium
+
+    fun refreshVisibleThumbnails(firstVisible: Int, lastVisible: Int) {
+        val start = firstVisible.coerceAtLeast(0)
+        val end = lastVisible.coerceAtMost(media.lastIndex)
+        if (start <= end) {
+            notifyItemRangeChanged(start, end - start + 1)
+        }
+    }
 
     fun updateMedia(newMedia: ArrayList<ThumbnailItem>) {
         val thumbnailItems = newMedia.clone() as ArrayList<ThumbnailItem>

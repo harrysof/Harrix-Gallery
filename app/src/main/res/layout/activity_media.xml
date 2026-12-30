@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 app:supportSwipeToRefresh="true">
 
-                <org.fossify.commons.views.MyRecyclerView
+                <com.harrix.gallery.views.HxRecyclerView
                     android:id="@+id/media_grid"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"

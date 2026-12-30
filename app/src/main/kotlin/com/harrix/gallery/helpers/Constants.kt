@@ -115,6 +115,14 @@ const val HIDDEN_MEDIA_MENU_ITEMS = "hidden_media_menu_items"
 const val HIDDEN_VIEWER_MENU_ITEMS = "hidden_viewer_menu_items"
 const val SELECTION_MEDIA_ACTIONS = "selection_media_actions"
 const val SELECTION_FOLDER_ACTIONS = "selection_folder_actions"
+const val VIDEO_CONTROLS_STYLE = "video_controls_style"
+const val VIDEO_CONTROLS_PANEL_OPACITY = "video_controls_panel_opacity"
+const val VIDEO_CONTROLS_TOOLBAR_OPACITY = "video_controls_toolbar_opacity"
+
+const val VIDEO_CONTROLS_STYLE_TRANSPARENT = 0
+const val VIDEO_CONTROLS_STYLE_GLOSSY = 1
+const val VIDEO_CONTROLS_STYLE_BLUR = 2
+const val DEFAULT_VIDEO_CONTROLS_OPACITY = 92
 
 val DEFAULT_SELECTION_MEDIA_ACTIONS = setOf("cab_rename", "cab_share", "cab_move_to", "cab_copy_to", "cab_delete")
 val DEFAULT_SELECTION_FOLDER_ACTIONS = setOf("cab_rename", "cab_move_to", "cab_copy_to", "cab_delete")

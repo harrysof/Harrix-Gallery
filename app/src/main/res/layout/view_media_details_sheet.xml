@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.harrix.gallery.views.SwipeDismissSheetLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.harrix.gallery.views.HxInfoSheetLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/media_details_sheet"
     android:layout_width="match_parent"
@@ -13,8 +13,8 @@
     android:paddingStart="24dp"
     android:paddingTop="12dp"
     android:paddingEnd="24dp"
-    android:paddingBottom="28dp"
-    android:visibility="gone"
+    android:paddingBottom="20dp"
+    android:visibility="invisible"
     tools:visibility="visible">
 
     <View
@@ -22,68 +22,96 @@
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/hx_sheet_handle" />
 
     <LinearLayout
+        android:id="@+id/details_quick_block"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/details_date"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackground"
-            android:fontFamily="@font/manrope_semibold"
-            android:letterSpacing="-0.01"
-            android:minHeight="48dp"
             android:gravity="center_vertical"
-            android:textColor="@android:color/white"
-            android:textSize="16sp"
-            tools:text="December 23, 2026 8:06 PM" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/details_date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:fontFamily="@font/manrope_semibold"
+                android:gravity="center_vertical"
+                android:letterSpacing="-0.01"
+                android:minHeight="48dp"
+                android:textColor="@android:color/white"
+                android:textSize="16sp"
+                tools:text="December 23, 2026 8:06 PM" />
+
+            <TextView
+                android:id="@+id/details_edit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:fontFamily="@font/manrope_semibold"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:minWidth="48dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="8dp"
+                android:text="@string/edit"
+                android:textColor="@color/atelier_accent"
+                android:textSize="14sp" />
+
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/details_edit"
-            android:layout_width="wrap_content"
+            android:id="@+id/details_name"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:fontFamily="@font/manrope_semibold"
-            android:gravity="center"
-            android:minHeight="48dp"
-            android:minWidth="48dp"
-            android:paddingStart="16dp"
-            android:paddingEnd="8dp"
-            android:text="@string/edit"
-            android:textColor="@color/atelier_accent"
-            android:textSize="14sp" />
+            android:layout_marginTop="6dp"
+            android:ellipsize="middle"
+            android:fontFamily="@font/manrope_regular"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
+            android:textColor="@color/atelier_mist"
+            android:textSize="13sp"
+            tools:text="Glossy Layered Sunset Gallery Icon_1.png" />
+
+        <TextView
+            android:id="@+id/details_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/manrope_medium"
+            android:letterSpacing="0.01"
+            android:textColor="@color/atelier_mist"
+            android:textSize="12sp"
+            tools:text="1040 x 1040  |  407.07 KB  |  8000kbps  |  30fps" />
 
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/details_name"
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/details_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:ellipsize="middle"
-        android:fontFamily="@font/manrope_regular"
-        android:lineSpacingExtra="2dp"
-        android:maxLines="2"
-        android:textColor="@color/atelier_mist"
-        android:textSize="13sp"
-        tools:text="Glossy Layered Sunset Gallery Icon_1.png" />
+        android:layout_marginTop="14dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:visibility="gone"
+        tools:visibility="visible">
 
-    <TextView
-        android:id="@+id/details_info"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:fontFamily="@font/manrope_medium"
-        android:letterSpacing="0.01"
-        android:textColor="@color/atelier_mist"
-        android:textSize="12sp"
-        tools:text="1040 x 1040  |  407.07 KB" />
+        <LinearLayout
+            android:id="@+id/details_properties_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="4dp" />
 
-</com.harrix.gallery.views.SwipeDismissSheetLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</com.harrix.gallery.views.HxInfoSheetLayout>

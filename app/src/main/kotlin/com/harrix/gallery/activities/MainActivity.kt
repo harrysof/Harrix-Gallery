@@ -74,7 +74,6 @@ import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.Release
 import org.fossify.commons.views.MyGridLayoutManager
-import org.fossify.commons.views.MyRecyclerView
 import com.harrix.gallery.BuildConfig
 import com.harrix.gallery.R
 import com.harrix.gallery.adapters.DirectoryAdapter
@@ -146,6 +145,7 @@ import com.harrix.gallery.interfaces.DirectoryOperationsListener
 import com.harrix.gallery.jobs.NewPhotoFetcher
 import com.harrix.gallery.models.Directory
 import com.harrix.gallery.models.Medium
+import com.harrix.gallery.views.HxGridPinchController
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
@@ -187,7 +187,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private var mTimeFormat = ""
     private var mLastMediaHandler = Handler()
     private var mTempShowHiddenHandler = Handler()
-    private var mZoomListener: MyRecyclerView.MyZoomListener? = null
     private var mLastMediaFetcher: MediaFetcher? = null
     private var mDirs = ArrayList<Directory>()
     private var mDirsIgnoringSearch = ArrayList<Directory>()
@@ -217,6 +216,26 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        binding.directoriesGrid.setupGridPinch(object : HxGridPinchController.Host {
+            override fun canPinch(): Boolean =
+                config.viewTypeFolders == VIEW_TYPE_GRID && binding.directoriesGrid.adapter != null
+
+            override fun onSettleComplete(
+                columnCount: Int,
+                firstVisible: Int,
+                lastVisible: Int,
+                layoutChanged: Boolean,
+            ) {
+                if (isFinishing || isDestroyed) return
+                if (config.dirColumnCnt != columnCount) {
+                    config.dirColumnCnt = columnCount
+                    refreshMenuItems()
+                }
+                if (layoutChanged && firstVisible != RecyclerView.NO_POSITION && lastVisible >= firstVisible) {
+                    getRecyclerAdapter()?.refreshVisibleThumbnails(firstVisible, lastVisible)
+                }
+            }
+        })
         binding.directoriesGrid.installPressFeedback(useSpring = true)
         binding.directoriesGrid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -911,30 +930,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        mZoomListener = null
-    }
-
-    private fun initZoomListener() {
-        if (config.viewTypeFolders == VIEW_TYPE_GRID) {
-            val layoutManager = binding.directoriesGrid.layoutManager as MyGridLayoutManager
-            mZoomListener = object : MyRecyclerView.MyZoomListener {
-                override fun zoomIn() {
-                    if (layoutManager.spanCount > 1) {
-                        reduceColumnCount()
-                        getRecyclerAdapter()?.finishActMode()
-                    }
-                }
-
-                override fun zoomOut() {
-                    if (layoutManager.spanCount < MAX_COLUMN_COUNT) {
-                        increaseColumnCount()
-                        getRecyclerAdapter()?.finishActMode()
-                    }
-                }
-            }
-        } else {
-            mZoomListener = null
-        }
     }
 
     private fun createNewFolder() {
@@ -970,16 +965,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 columnCountChanged()
             }
         }
-    }
-
-    private fun increaseColumnCount() {
-        config.dirColumnCnt += 1
-        columnCountChanged()
-    }
-
-    private fun reduceColumnCount() {
-        config.dirColumnCnt -= 1
-        columnCountChanged()
     }
 
     private fun columnCountChanged() {
@@ -1526,7 +1511,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
         if (currAdapter == null || forceRecreate) {
             mDirsIgnoringSearch = dirs
-            initZoomListener()
             DirectoryAdapter(
                 this,
                 dirsToShow,
@@ -1547,7 +1531,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                     setupAdapter(mDirs, "")
                 }
             }.apply {
-                setupZoomListener(mZoomListener)
                 runOnUiThread {
                     binding.directoriesGrid.adapter = this
                     setupScrollDirection()

@@ -8,5 +8,7 @@
     <item name="home_top_bar_compose" type="id" />
     <item name="home_selection_bar_compose" type="id" />
     <item name="rounded_bg_color_tag" type="id" />
+    <item name="hx_video_blur_backdrop" type="id" />
+    <item name="hx_video_glass_overlay" type="id" />
 </resources>
 

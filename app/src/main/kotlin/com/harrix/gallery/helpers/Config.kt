@@ -620,6 +620,18 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(VIDEO_SPEED_BUTTON_SCREENSHOT, false)
         set(videoSpeedButtonScreenshot) = prefs.edit().putBoolean(VIDEO_SPEED_BUTTON_SCREENSHOT, videoSpeedButtonScreenshot).apply()
 
+    var videoControlsStyle: Int
+        get() = prefs.getInt(VIDEO_CONTROLS_STYLE, VIDEO_CONTROLS_STYLE_TRANSPARENT).coerceIn(0, 2)
+        set(style) = prefs.edit().putInt(VIDEO_CONTROLS_STYLE, style.coerceIn(0, 2)).apply()
+
+    var videoControlsPanelOpacity: Int
+        get() = prefs.getInt(VIDEO_CONTROLS_PANEL_OPACITY, DEFAULT_VIDEO_CONTROLS_OPACITY).coerceIn(0, 100)
+        set(opacity) = prefs.edit().putInt(VIDEO_CONTROLS_PANEL_OPACITY, opacity.coerceIn(0, 100)).apply()
+
+    var videoControlsToolbarOpacity: Int
+        get() = prefs.getInt(VIDEO_CONTROLS_TOOLBAR_OPACITY, DEFAULT_VIDEO_CONTROLS_OPACITY).coerceIn(0, 100)
+        set(opacity) = prefs.edit().putInt(VIDEO_CONTROLS_TOOLBAR_OPACITY, opacity.coerceIn(0, 100)).apply()
+
     var hiddenMainMenuItems: Set<String>
         get() = prefs.getStringSet(HIDDEN_MAIN_MENU_ITEMS, emptySet()) ?: emptySet()
         set(value) = prefs.edit().remove(HIDDEN_MAIN_MENU_ITEMS).putStringSet(HIDDEN_MAIN_MENU_ITEMS, value).apply()

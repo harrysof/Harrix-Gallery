@@ -80,8 +80,11 @@ import com.harrix.gallery.extensions.shareMediumPath
 import com.harrix.gallery.extensions.showSystemUI
 import com.harrix.gallery.fragments.PlaybackSpeedFragment
 import com.harrix.gallery.helpers.VideoScreenshot
-import com.harrix.gallery.helpers.applyHxVideoChrome
+import com.harrix.gallery.helpers.HxVideoControlsStyle
+import com.harrix.gallery.helpers.HxVideoControlsStyler
+import com.harrix.gallery.helpers.HxVideoRealtimeBlur
 import com.harrix.gallery.helpers.applyVideoSpeedButtonMode
+import com.harrix.gallery.helpers.effectiveVideoControlsStyle
 import com.harrix.gallery.helpers.DRAG_THRESHOLD
 import com.harrix.gallery.helpers.EXOPLAYER_MAX_BUFFER_MS
 import com.harrix.gallery.helpers.EXOPLAYER_MIN_BUFFER_MS
@@ -130,6 +133,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
 
     private var mUri: Uri? = null
     private var mExoPlayer: ExoPlayer? = null
+    private var mVideoChromeBlur: HxVideoRealtimeBlur? = null
     private var mVideoSize = Point(0, 0)
     private var mTimerHandler = Handler()
     private var mPlayWhenReadyHandler = Handler()
@@ -186,6 +190,14 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         setupOptionsMenu()
         setupOrientation()
         initPlayer()
+        mVideoChromeBlur = HxVideoRealtimeBlur(
+            sourceProvider = { binding.videoSurface },
+            activeProvider = {
+                !mIsFullscreen && !isFinishing && !isDestroyed &&
+                    effectiveVideoControlsStyle(config.videoControlsStyle) == HxVideoControlsStyle.BLUR &&
+                    binding.bottomVideoTimeHolder.videoTimeHolder.isAttachedToWindow
+            }
+        )
     }
 
     override fun onResume() {
@@ -198,7 +210,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
 
         mOriginalBrightness = window.updateBrightness(config.maxBrightness, mOriginalBrightness)
         updateTextColors(binding.videoPlayerHolder)
-        binding.bottomVideoTimeHolder.applyHxVideoChrome(this)
+        applyVideoControlsAppearance()
         applyVideoGestureSettings()
         updatePlaybackSpeedButton(config.playbackSpeed)
     }
@@ -215,8 +227,21 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         overridePendingTransition(R.anim.fade_in_fast, R.anim.fade_out_fast)
     }
 
+    private fun applyVideoControlsAppearance() {
+        val style = effectiveVideoControlsStyle(config.videoControlsStyle)
+        val targets = HxVideoControlsStyler.applyDock(
+            context = this,
+            binding = binding.bottomVideoTimeHolder,
+            style = style,
+            opacityPercent = config.videoControlsPanelOpacity,
+        )
+        mVideoChromeBlur?.setTargets(targets)
+        mVideoChromeBlur?.refresh()
+    }
+
     override fun onPause() {
         super.onPause()
+        mVideoChromeBlur?.stop()
         pauseVideo()
 
         if (config.rememberLastVideoPosition && mWasVideoStarted) {
@@ -234,6 +259,8 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
             mTimerHandler.removeCallbacksAndMessages(null)
             mPlayWhenReadyHandler.removeCallbacksAndMessages(null)
             mScrubHandler.removeCallbacksAndMessages(null)
+            mVideoChromeBlur?.release()
+            mVideoChromeBlur = null
         }
     }
 
@@ -719,6 +746,9 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         }
 
         val newAlpha = if (isFullScreen) 0f else 1f
+        // Fade the whole dock container so styled glass backgrounds and blur backdrops
+        // disappear together with the controls.
+        binding.bottomVideoTimeHolder.videoTimeHolder.animate().alpha(newAlpha).start()
         arrayOf(
             binding.bottomVideoTimeHolder.videoPrevFile,
             binding.bottomVideoTimeHolder.videoTogglePlayPause,
@@ -733,6 +763,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         ).forEach {
             it.animate().alpha(newAlpha).start()
         }
+        if (mIsFullscreen) mVideoChromeBlur?.stop() else mVideoChromeBlur?.refresh()
         binding.bottomVideoTimeHolder.videoSeekbar.setOnSeekBarChangeListener(if (mIsFullscreen) null else this)
         arrayOf(
             binding.bottomVideoTimeHolder.videoPrevFile,

@@ -23,23 +23,25 @@ import android.os.Bundle
 import android.os.Handler
 import android.provider.MediaStore
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.widget.LinearLayout
 import android.widget.RelativeLayout
+import android.widget.TextView
 import android.widget.Toast
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import java.util.Calendar
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.dynamicanimation.animation.DynamicAnimation
-import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.exifinterface.media.ExifInterface
 import androidx.print.PrintHelper
 import androidx.viewpager.widget.ViewPager
@@ -171,7 +173,13 @@ import com.harrix.gallery.helpers.MediaDetails
 import com.harrix.gallery.helpers.HIDE_SYSTEM_UI_DELAY
 import com.harrix.gallery.helpers.HxMotion
 import com.harrix.gallery.helpers.HxSharedElement
+import com.harrix.gallery.helpers.HxVideoControlsStyle
+import com.harrix.gallery.helpers.HxVideoControlsStyler
+import com.harrix.gallery.helpers.HxVideoRealtimeBlur
+import com.harrix.gallery.helpers.MediaProperty
+import com.harrix.gallery.helpers.effectiveVideoControlsStyle
 import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.views.HxInfoSheetLayout
 import com.harrix.gallery.helpers.rippleDrawable
 import com.harrix.gallery.helpers.roundedDrawable
 import com.harrix.gallery.helpers.IS_VIEW_INTENT
@@ -239,9 +247,12 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private var mOriginalBrightness: Float? = null
     private var mDetailsSheetVisible = false
     private var mDetailsRequestId = 0
-    private var mDetailsSpring: SpringAnimation? = null
+    private var mToolbarBlur: HxVideoRealtimeBlur? = null
+    private var mToolbarVideoStyleActive = false
 
     private val binding by viewBinding(ActivityMediumBinding::inflate)
+    private val infoSheet: HxInfoSheetLayout
+        get() = binding.mediaDetailsSheet.root
 
     override val contentHolder: View
         get() = binding.fragmentHolder
@@ -255,6 +266,18 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         setupEdgeToEdge()
         applyBottomCapsuleInsets()
         setupDetailsSheet()
+        mToolbarBlur = HxVideoRealtimeBlur(
+            sourceProvider = { (getCurrentFragment() as? VideoFragment)?.getVideoTextureView() },
+            activeProvider = {
+                getCurrentMedium()?.isVideo() == true &&
+                    !mIsFullScreen && !isFinishing && !isDestroyed &&
+                    config.bottomActions &&
+                    !infoSheet.isOpenOrAnimating &&
+                    binding.bottomActions.root.alpha > 0.01f &&
+                    binding.bottomActions.root.isAttachedToWindow &&
+                    effectiveVideoControlsStyle(config.videoControlsStyle) == HxVideoControlsStyle.BLUR
+            }
+        )
 
         setupOptionsMenu()
         refreshMenuItems()
@@ -280,9 +303,11 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
         initBottomActions()
         updateViewerChromeColors()
+        applyViewerToolbarAppearance()
         mOriginalBrightness = window.updateBrightness(config.maxBrightness, mOriginalBrightness)
         setupOrientation()
         refreshMenuItems()
+        ViewCompat.requestApplyInsets(infoSheet)
 
         val filename = getCurrentMedium()?.name ?: mPath.getFilenameFromPath()
         binding.mediumViewerToolbar.title = filename
@@ -290,6 +315,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
     override fun onPause() {
         super.onPause()
+        mToolbarBlur?.stop()
         stopSlideshow()
     }
 
@@ -304,14 +330,12 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     override fun onDestroy() {
         mDetailsSheetVisible = false
         ++mDetailsRequestId
-        mDetailsSpring?.cancel()
-        mDetailsSpring = null
-        binding.mediaDetailsSheet.root.apply {
-            animate().cancel()
-            onDrag = null
-            onRestore = null
-            onDismiss = null
+        infoSheet.apply {
+            onVisualPositionChanged = null
+            onLevelSettled = null
         }
+        mToolbarBlur?.release()
+        mToolbarBlur = null
         super.onDestroy()
         ColorModeHelper.resetColorMode(this)
 
@@ -338,7 +362,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             binding.mediumViewerToolbar.menu.apply {
                 findItem(R.id.menu_show_on_map).isVisible = visibleBottomActions and BOTTOM_ACTION_SHOW_ON_MAP == 0
                 findItem(R.id.menu_slideshow).isVisible = visibleBottomActions and BOTTOM_ACTION_SLIDESHOW == 0
-                findItem(R.id.menu_properties).isVisible = visibleBottomActions and BOTTOM_ACTION_PROPERTIES == 0
                 findItem(R.id.menu_delete).isVisible = visibleBottomActions and BOTTOM_ACTION_DELETE == 0
                 findItem(R.id.menu_share).isVisible = visibleBottomActions and BOTTOM_ACTION_SHARE == 0
                 findItem(R.id.menu_edit).isVisible = visibleBottomActions and BOTTOM_ACTION_EDIT == 0 && !currentMedium.isSVG()
@@ -432,7 +455,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 R.id.menu_rename -> checkMediaManagementAndRename()
                 R.id.menu_print -> printFile()
                 R.id.menu_edit -> openEditor(getCurrentPath())
-                R.id.menu_properties -> showProperties()
                 R.id.menu_show_on_map -> showFileOnMap(getCurrentPath())
                 R.id.menu_rotate_right -> rotateImage(90)
                 R.id.menu_rotate_left -> rotateImage(-90)
@@ -1010,7 +1032,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
     private fun showProperties() {
         if (getCurrentMedium() != null) {
-            PropertiesDialog(this, getCurrentPath(), false)
+            showDetailsSheet(HxInfoSheetLayout.Level.LEVEL_TWO)
         }
     }
 
@@ -1161,13 +1183,14 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             strokeColor = palette.border,
             strokeWidthPx = density,
         )
-        binding.mediaDetailsSheet.root.background = palette.roundedDrawable(
-            fillColor = palette.surfaceFill(0.92f),
+        infoSheet.background = palette.roundedDrawable(
+            fillColor = palette.surfaceFill(0.96f),
             cornerRadiusPx = 28f * density,
             strokeColor = palette.border,
             strokeWidthPx = density,
             topOnly = true,
         )
+        infoSheet.clipToOutline = true
         binding.mediaDetailsSheet.detailsDate.setTextColor(palette.text)
         binding.mediaDetailsSheet.detailsEdit.setTextColor(palette.accent)
         binding.mediaDetailsSheet.detailsName.setTextColor(palette.muted)
@@ -1181,12 +1204,41 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         )
     }
 
+    private fun applyViewerToolbarAppearance() {
+        val medium = getCurrentMedium()
+        if (medium?.isVideo() == true) {
+            val style = effectiveVideoControlsStyle(config.videoControlsStyle)
+            val targets = HxVideoControlsStyler.applyToolbar(
+                context = this,
+                binding = binding.bottomActions,
+                style = style,
+                opacityPercent = config.videoControlsToolbarOpacity,
+            )
+            mToolbarVideoStyleActive = true
+            mToolbarBlur?.setTargets(targets)
+            mToolbarBlur?.refresh()
+        } else {
+            mToolbarBlur?.setTargets(emptyList())
+            mToolbarBlur?.refresh()
+            if (mToolbarVideoStyleActive) {
+                HxVideoControlsStyler.applyToolbar(
+                    context = this,
+                    binding = binding.bottomActions,
+                    style = HxVideoControlsStyle.TRANSPARENT,
+                    opacityPercent = 92,
+                    resetToPlain = true,
+                )
+                mToolbarVideoStyleActive = false
+            }
+        }
+    }
+
     private fun updateBottomActionIcons(medium: Medium?) {
         if (medium == null) {
             return
         }
 
-        val iconColor = hxPalette().text
+        val iconColor = if (medium.isVideo()) Color.WHITE else hxPalette().text
         val favoriteIcon =
             if (medium.isFavorite) R.drawable.ic_star_vector else R.drawable.ic_star_outline_vector
         binding.bottomActions.bottomFavorite.swapIcon(favoriteIcon, iconColor)
@@ -1513,6 +1565,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         refreshMenuItems()
         checkOrientation()
         initBottomActions()
+        applyViewerToolbarAppearance()
         if (mDetailsSheetVisible) {
             refreshDetailsForCurrentMedium()
         }
@@ -1575,7 +1628,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     }
 
     override fun fragmentClicked() {
-        if (mDetailsSheetVisible) {
+        if (isDetailsSheetVisible()) {
             hideDetailsSheet()
             return
         }
@@ -1584,82 +1637,126 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         fullscreenToggled()
     }
 
-    override fun isDetailsSheetVisible(): Boolean = mDetailsSheetVisible
+    override fun isDetailsSheetVisible(): Boolean =
+        mDetailsSheetVisible || infoSheet.isOpenOrAnimating
 
-    override fun onDetailsSheetDrag(dy: Float) {
-        if (!mDetailsSheetVisible || isFinishing || isDestroyed) return
-        val sheetRoot = binding.mediaDetailsSheet.root
-        mDetailsSpring?.cancel()
-        sheetRoot.animate().cancel()
-        sheetRoot.translationY = dy.coerceAtLeast(0f)
+    override fun onSwipeDown(): Boolean = false
+
+    override fun onDetailsSheetContentDragStart(): Boolean {
+        if (isFinishing || isDestroyed || !infoSheet.isOpenOrAnimating) return false
+        return infoSheet.beginContentSheetDrag()
     }
 
-    override fun onDetailsSheetCancel() {
-        if (!mDetailsSheetVisible || isFinishing || isDestroyed) return
-        val sheetRoot = binding.mediaDetailsSheet.root
-        mDetailsSpring?.cancel()
-        sheetRoot.animate().cancel()
-        if (HxMotion.animationsEnabled(this)) {
-            mDetailsSpring = HxMotion.springAnimateTo(sheetRoot, DynamicAnimation.TRANSLATION_Y, 0f)
-        } else {
-            sheetRoot.translationY = 0f
-        }
+    override fun onDetailsSheetContentDrag(deltaY: Float) {
+        if (isFinishing || isDestroyed) return
+        infoSheet.dragContentSheetBy(deltaY)
     }
 
-    override fun onSwipeUp() {
-        if (!config.showExtendedDetails) return
-        runOnUiThread {
-            showDetailsSheet()
-        }
+    override fun onDetailsSheetContentDragEnd(deltaY: Float, velocityY: Float, canceled: Boolean) {
+        if (isFinishing || isDestroyed) return
+        infoSheet.endContentSheetDrag(deltaY, velocityY, canceled)
     }
 
-    override fun onSwipeDown(): Boolean {
-        if (!mDetailsSheetVisible) return false
-        runOnUiThread {
-            hideDetailsSheet()
-        }
+    override fun onDetailsSheetSwipeUpStart(): Boolean {
+        if (!config.showExtendedDetails || isFinishing || isDestroyed) return false
+        val sheet = infoSheet
+        if (sheet.isOpenOrAnimating) return false
+        val medium = getCurrentMedium() ?: return false
+        updateViewerChromeColors()
+        bindDetailsQuick(medium)
+        sheet.beginExternalSwipeUp()
+        mDetailsSheetVisible = true
+        loadFullDetails(medium)
         return true
+    }
+
+    override fun onDetailsSheetSwipeUpDrag(distanceUp: Float, velocityUp: Float) {
+        if (isFinishing || isDestroyed) return
+        infoSheet.updateExternalSwipeUp(distanceUp)
+    }
+
+    override fun onDetailsSheetSwipeUpEnd(distanceUp: Float, velocityUp: Float, canceled: Boolean) {
+        if (isFinishing || isDestroyed) return
+        infoSheet.endExternalSwipeUp(distanceUp, velocityUp, canceled)
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupDetailsSheet() {
-        val sheet = binding.mediaDetailsSheet
-        val sheetRoot = sheet.root
-        sheet.detailsEdit.setOnClickListener { editCurrentDateTime() }
-        sheet.detailsDate.setOnClickListener { editCurrentDateTime() }
+        val sheet = infoSheet
+        val density = resources.displayMetrics.density
+        val basePadStart = sheet.paddingStart
+        val basePadEnd = sheet.paddingEnd
+        val basePadBottom = sheet.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(sheet) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                basePadStart + bars.left,
+                view.paddingTop,
+                basePadEnd + bars.right,
+                basePadBottom + bars.bottom,
+            )
+            sheet.topClearancePx = bars.top + (24f * density).toInt()
+            insets
+        }
+
+        sheet.onVisualPositionChanged = { position ->
+            if (!isFinishing && !isDestroyed) {
+                mDetailsSheetVisible = position > 0.0001f ||
+                    sheet.currentLevel != HxInfoSheetLayout.Level.CLOSED
+                applySheetChromeFade(position)
+            }
+        }
+        sheet.onLevelSettled = { level ->
+            if (!isFinishing && !isDestroyed) {
+                mDetailsSheetVisible = level != HxInfoSheetLayout.Level.CLOSED
+                if (level == HxInfoSheetLayout.Level.CLOSED) {
+                    applySheetChromeFade(0f)
+                    mToolbarBlur?.refresh()
+                }
+            }
+        }
+
+        binding.mediaDetailsSheet.detailsEdit.setOnClickListener { editCurrentDateTime() }
+        binding.mediaDetailsSheet.detailsDate.setOnClickListener { editCurrentDateTime() }
 
         val nameDoubleTapDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean = true
 
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                if (mDetailsSheetVisible) {
+                if (isDetailsSheetVisible()) {
                     checkMediaManagementAndRename()
                 }
                 return true
             }
         })
-        sheet.detailsName.setOnTouchListener { _, event ->
+        binding.mediaDetailsSheet.detailsName.setOnTouchListener { _, event ->
             nameDoubleTapDetector.onTouchEvent(event)
             true
         }
+    }
 
-        sheetRoot.onDrag = { dy ->
-            if (mDetailsSheetVisible && !isFinishing && !isDestroyed) {
-                mDetailsSpring?.cancel()
-                sheetRoot.animate().cancel()
-                sheetRoot.translationY = dy.coerceAtLeast(0f)
+    private fun applySheetChromeFade(sheetPosition: Float) {
+        val hidden = sheetPosition.coerceIn(0f, 1f)
+        val reveal = 1f - hidden
+        val actions = binding.bottomActions.root
+        actions.animate().cancel()
+        val baseAlpha = if (config.bottomActions && !mIsFullScreen) 1f else 0f
+        actions.alpha = baseAlpha * reveal
+        if (!mIsFullScreen) {
+            actions.translationY = 0f
+            if (reveal > 0.999f && config.bottomActions) {
+                actions.visibility = View.VISIBLE
             }
         }
-        sheetRoot.onDismiss = {
-            if (mDetailsSheetVisible) {
-                hideDetailsSheet()
-            }
-        }
-        sheetRoot.onRestore = { onDetailsSheetCancel() }
+        actions.isClickable = baseAlpha > 0f && reveal > 0.99f
+        (getCurrentFragment() as? VideoFragment)?.setSheetChromeFade(hidden)
+        mToolbarBlur?.refresh()
     }
 
     private fun refreshDetailsForCurrentMedium() {
-        if (!mDetailsSheetVisible) return
+        if (!isDetailsSheetVisible()) return
         val medium = getCurrentMedium()
         if (medium == null) {
             hideDetailsSheet(true)
@@ -1669,70 +1766,36 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         loadFullDetails(medium)
     }
 
-    private fun showDetailsSheet() {
+    private fun showDetailsSheet(initialLevel: HxInfoSheetLayout.Level = HxInfoSheetLayout.Level.LEVEL_ONE) {
         if (isFinishing || isDestroyed) return
         val medium = getCurrentMedium() ?: return
-        if (mDetailsSheetVisible) {
+        val sheet = infoSheet
+        if (sheet.isOpenOrAnimating) {
+            if (initialLevel == HxInfoSheetLayout.Level.LEVEL_TWO) {
+                sheet.animateToLevel(HxInfoSheetLayout.Level.LEVEL_TWO)
+            }
             loadFullDetails(medium)
             return
         }
         mDetailsSheetVisible = true
-        val sheet = binding.mediaDetailsSheet
-        val sheetRoot = sheet.root
         updateViewerChromeColors()
-        mDetailsSpring?.cancel()
-        sheetRoot.animate().cancel()
         bindDetailsQuick(medium)
-        sheetRoot.visibility = View.VISIBLE
-        sheetRoot.alpha = 0f
-        val density = resources.displayMetrics.density
-        val startOffset = (sheetRoot.height.takeIf { it > 0 }?.toFloat()) ?: (300f * density)
-        sheetRoot.translationY = startOffset
-        if (HxMotion.animationsEnabled(this)) {
-            sheetRoot.animate()
-                .alpha(1f)
-                .setDuration(HxMotion.STANDARD)
-                .setInterpolator(DecelerateInterpolator(1.2f))
-                .start()
-            mDetailsSpring = HxMotion.springAnimateTo(sheetRoot, DynamicAnimation.TRANSLATION_Y, 0f)
-        } else {
-            sheetRoot.alpha = 1f
-            sheetRoot.translationY = 0f
-        }
+        populateDetailProperties(emptyList())
+        sheet.animateToLevel(initialLevel)
         loadFullDetails(medium)
     }
 
     private fun hideDetailsSheet(immediate: Boolean = false) {
-        if (!mDetailsSheetVisible) return
-        mDetailsSheetVisible = false
+        val sheet = infoSheet
+        if (!mDetailsSheetVisible && !sheet.isOpenOrAnimating) return
         ++mDetailsRequestId
-        if (isFinishing || isDestroyed) return
-        val sheetRoot = binding.mediaDetailsSheet.root
-        mDetailsSpring?.cancel()
-        mDetailsSpring = null
-        sheetRoot.animate().cancel()
         if (immediate || !HxMotion.animationsEnabled(this)) {
-            sheetRoot.visibility = View.GONE
-            sheetRoot.alpha = 1f
-            sheetRoot.translationY = 0f
+            sheet.setLevelImmediate(HxInfoSheetLayout.Level.CLOSED)
+            mDetailsSheetVisible = false
+            applySheetChromeFade(0f)
             return
         }
-        val density = resources.displayMetrics.density
-        val heightOffset = (sheetRoot.height.takeIf { it > 0 }?.toFloat()) ?: (300f * density)
-        val endOffset = maxOf(heightOffset, sheetRoot.translationY.coerceAtLeast(0f) + 24f * density)
-        sheetRoot.animate()
-            .alpha(0f)
-            .translationY(endOffset)
-            .setDuration(HxMotion.FAST)
-            .setInterpolator(DecelerateInterpolator())
-            .withEndAction {
-                if (!mDetailsSheetVisible && !isFinishing && !isDestroyed) {
-                    sheetRoot.visibility = View.GONE
-                    sheetRoot.alpha = 1f
-                    sheetRoot.translationY = 0f
-                }
-            }
-            .start()
+        sheet.animateToLevel(HxInfoSheetLayout.Level.CLOSED)
     }
 
     private fun formatDetailsDateTime(timestamp: Long): String {
@@ -1752,6 +1815,51 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         }
     }
 
+    private fun populateDetailProperties(properties: List<MediaProperty>) {
+        val container = binding.mediaDetailsSheet.detailsPropertiesContainer
+        container.removeAllViews()
+        val palette = hxPalette()
+        val density = resources.displayMetrics.density
+        val labelTypeface = ResourcesCompat.getFont(this, R.font.manrope_semibold)
+        val valueTypeface = ResourcesCompat.getFont(this, R.font.manrope_regular)
+        properties.forEachIndexed { index, property ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, (9f * density).toInt(), 0, (9f * density).toInt())
+            }
+            val label = TextView(this).apply {
+                text = getString(property.labelRes)
+                setTextColor(palette.muted)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+                letterSpacing = 0.05f
+                typeface = labelTypeface
+            }
+            val value = TextView(this).apply {
+                text = property.value
+                setTextColor(palette.text)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+                setLineSpacing(0f, 1.16f)
+                typeface = valueTypeface
+            }
+            row.addView(label)
+            row.addView(value)
+            container.addView(row)
+            if (index < properties.lastIndex) {
+                val divider = View(this).apply {
+                    setBackgroundColor(palette.fill(palette.text, 0.08f))
+                }
+                container.addView(
+                    divider,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        (1f * density).toInt().coerceAtLeast(1)
+                    )
+                )
+            }
+        }
+        infoSheet.onContentChanged()
+    }
+
     private fun loadFullDetails(medium: Medium) {
         if (isFinishing || isDestroyed) return
         val requestId = ++mDetailsRequestId
@@ -1768,6 +1876,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                     detailsName.text = details.name
                     detailsInfo.text = details.infoLine
                 }
+                populateDetailProperties(details.properties)
             }
         }
     }
@@ -1831,8 +1940,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (mDetailsSheetVisible) {
-            hideDetailsSheet()
+        if (infoSheet.handleBack()) {
             return
         }
         super.onBackPressed()
@@ -1918,6 +2026,10 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 .start()
             HxMotion.reveal(binding.bottomActions.root, showChrome, translationY = 22f * density, duration = HxMotion.STANDARD)
             HxMotion.reveal(binding.mediumViewerAppbar, showChrome, translationY = -14f * density, duration = HxMotion.STANDARD)
+            mToolbarBlur?.refresh()
+            if (showChrome) {
+                binding.bottomActions.root.postDelayed({ mToolbarBlur?.refresh() }, HxMotion.STANDARD + 48L)
+            }
         }
     }
 
@@ -1949,9 +2061,11 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             mPos = position
             updateActionbarTitle()
             refreshMenuItems()
+            applyViewerToolbarAppearance()
             if (mDetailsSheetVisible) {
                 refreshDetailsForCurrentMedium()
             }
+            applySheetChromeFade(if (mDetailsSheetVisible) 1f else 0f)
             scheduleSwipe()
         }
     }

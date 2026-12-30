@@ -372,6 +372,144 @@
                 layout="@layout/divider" />
 
             <TextView
+                android:id="@+id/settings_video_controls_label"
+                style="@style/SettingsSectionLabelStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/video_controls_appearance" />
+
+            <com.harrix.gallery.views.HxVideoControlsPreviewView
+                android:id="@+id/settings_video_controls_preview"
+                android:layout_width="match_parent"
+                android:layout_height="184dp"
+                android:contentDescription="@string/video_controls_preview_description" />
+
+            <RadioGroup
+                android:id="@+id/settings_video_controls_style_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical">
+
+                <org.fossify.commons.views.MyCompatRadioButton
+                    android:id="@+id/settings_video_controls_style_transparent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:fontFamily="@font/manrope_medium"
+                    android:minHeight="48dp"
+                    android:text="@string/video_controls_style_transparent"
+                    android:textSize="15sp" />
+
+                <org.fossify.commons.views.MyCompatRadioButton
+                    android:id="@+id/settings_video_controls_style_glossy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:fontFamily="@font/manrope_medium"
+                    android:minHeight="48dp"
+                    android:text="@string/video_controls_style_glossy"
+                    android:textSize="15sp" />
+
+                <org.fossify.commons.views.MyCompatRadioButton
+                    android:id="@+id/settings_video_controls_style_blur"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:fontFamily="@font/manrope_medium"
+                    android:minHeight="48dp"
+                    android:text="@string/video_controls_style_blur"
+                    android:textSize="15sp" />
+
+            </RadioGroup>
+
+            <TextView
+                android:id="@+id/settings_video_controls_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/manrope_regular"
+                android:lineSpacingExtra="2dp"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/settings_video_controls_sliders"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/settings_video_controls_panel_opacity_label"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/manrope_medium"
+                        android:text="@string/video_controls_panel_opacity"
+                        android:textSize="14sp" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/settings_video_controls_panel_opacity_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/manrope_semibold"
+                        android:textSize="13sp"
+                        tools:text="92%" />
+
+                </LinearLayout>
+
+                <org.fossify.commons.views.MySeekBar
+                    android:id="@+id/settings_video_controls_panel_opacity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="100" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/settings_video_controls_toolbar_opacity_label"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/manrope_medium"
+                        android:text="@string/video_controls_toolbar_opacity"
+                        android:textSize="14sp" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/settings_video_controls_toolbar_opacity_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/manrope_semibold"
+                        android:textSize="13sp"
+                        tools:text="92%" />
+
+                </LinearLayout>
+
+                <org.fossify.commons.views.MySeekBar
+                    android:id="@+id/settings_video_controls_toolbar_opacity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="100" />
+
+            </LinearLayout>
+
+            <include
+                android:id="@+id/settings_video_controls_divider"
+                layout="@layout/divider" />
+
+            <TextView
                 android:id="@+id/settings_thumbnails_label"
                 style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"

@@ -97,6 +97,7 @@ class SettingsActivity : SimpleActivity() {
         setupOnVideoTap()
         setupVideoDoubleTapZoom()
         setupVideoScreenshotButton()
+        setupVideoControlsAppearance()
         setupMaxBrightness()
         setupUltraHdrRendering()
         setupCropThumbnails()
@@ -146,6 +147,7 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsColorCustomizationSectionLabel,
             binding.settingsGeneralSettingsLabel,
             binding.settingsVideosLabel,
+            binding.settingsVideoControlsLabel,
             binding.settingsThumbnailsLabel,
             binding.settingsScrollingLabel,
             binding.settingsFullscreenMediaLabel,
@@ -184,6 +186,7 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsColorCustomizationSectionLabel,
         binding.settingsGeneralSettingsLabel,
         binding.settingsVideosLabel,
+        binding.settingsVideoControlsLabel,
         binding.settingsThumbnailsLabel,
         binding.settingsScrollingLabel,
         binding.settingsFullscreenMediaLabel,
@@ -339,6 +342,7 @@ class SettingsActivity : SimpleActivity() {
         R.id.settings_color_customization_section_label -> R.drawable.ic_palette_vector
         R.id.settings_general_settings_label -> R.drawable.ic_settings_cog_vector
         R.id.settings_videos_label -> R.drawable.ic_play_outline_vector
+        R.id.settings_video_controls_label -> R.drawable.ic_play_outline_vector
         R.id.settings_thumbnails_label -> R.drawable.ic_image_vector
         R.id.settings_scrolling_label -> R.drawable.ic_scroll_vertical_vector
         R.id.settings_fullscreen_media_label -> R.drawable.ic_maximize_vector
@@ -567,6 +571,71 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsVideoScreenshotButton.toggle()
             config.videoSpeedButtonScreenshot = binding.settingsVideoScreenshotButton.isChecked
         }
+    }
+
+    private fun setupVideoControlsAppearance() {
+        val styleGroup = binding.settingsVideoControlsStyleGroup
+        styleGroup.setOnCheckedChangeListener(null)
+        when (config.videoControlsStyle) {
+            VIDEO_CONTROLS_STYLE_GLOSSY -> styleGroup.check(R.id.settings_video_controls_style_glossy)
+            VIDEO_CONTROLS_STYLE_BLUR -> styleGroup.check(R.id.settings_video_controls_style_blur)
+            else -> styleGroup.check(R.id.settings_video_controls_style_transparent)
+        }
+        styleGroup.setOnCheckedChangeListener { _, checkedId ->
+            config.videoControlsStyle = when (checkedId) {
+                R.id.settings_video_controls_style_glossy -> VIDEO_CONTROLS_STYLE_GLOSSY
+                R.id.settings_video_controls_style_blur -> VIDEO_CONTROLS_STYLE_BLUR
+                else -> VIDEO_CONTROLS_STYLE_TRANSPARENT
+            }
+            updateVideoControlsAppearance()
+        }
+
+        val primaryColor = getProperPrimaryColor()
+        val backgroundColor = getProperBackgroundColor()
+        binding.settingsVideoControlsPanelOpacity.apply {
+            setColors(primaryColor, primaryColor, backgroundColor)
+            progress = config.videoControlsPanelOpacity
+            setOnSeekBarChangeListener(null)
+            onSeekBarChangeListener { value ->
+                config.videoControlsPanelOpacity = value
+                updateVideoControlsAppearance()
+            }
+        }
+        binding.settingsVideoControlsToolbarOpacity.apply {
+            setColors(primaryColor, primaryColor, backgroundColor)
+            progress = config.videoControlsToolbarOpacity
+            setOnSeekBarChangeListener(null)
+            onSeekBarChangeListener { value ->
+                config.videoControlsToolbarOpacity = value
+                updateVideoControlsAppearance()
+            }
+        }
+        updateVideoControlsAppearance()
+    }
+
+    private fun updateVideoControlsAppearance() {
+        val selected = config.videoControlsStyle
+        val panelOpacity = config.videoControlsPanelOpacity
+        val toolbarOpacity = config.videoControlsToolbarOpacity
+        binding.settingsVideoControlsSliders.beVisibleIf(selected == VIDEO_CONTROLS_STYLE_TRANSPARENT)
+        binding.settingsVideoControlsPanelOpacityValue.text = "$panelOpacity%"
+        binding.settingsVideoControlsToolbarOpacityValue.text = "$toolbarOpacity%"
+        val blurUnsupported = selected == VIDEO_CONTROLS_STYLE_BLUR && !supportsRealtimeVideoBlur()
+        val status = when (selected) {
+            VIDEO_CONTROLS_STYLE_GLOSSY -> getString(R.string.video_controls_style_glossy_summary)
+            VIDEO_CONTROLS_STYLE_BLUR -> if (blurUnsupported) {
+                getString(R.string.video_controls_blur_unsupported)
+            } else {
+                getString(R.string.video_controls_style_blur_summary)
+            }
+            else -> getString(R.string.video_controls_style_transparent_summary)
+        }
+        binding.settingsVideoControlsStatus.apply {
+            text = status
+            beVisible()
+            setTextColor(if (blurUnsupported) getProperPrimaryColor() else hxPalette().muted)
+        }
+        binding.settingsVideoControlsPreview.updateStyle(selected, panelOpacity, toolbarOpacity)
     }
 
     private fun setupMaxBrightness() {
