@@ -26,6 +26,7 @@ import com.harrix.gallery.compose.HarrixTheme
 import com.harrix.gallery.compose.HomeSelectionBarContent
 import com.harrix.gallery.compose.HomeSelectionBarUiState
 import com.harrix.gallery.compose.SelectionActionUi
+import com.harrix.gallery.compose.SelectionMenuActionUi
 import com.harrix.gallery.compose.resolveHarrixColors
 import com.harrix.gallery.extensions.config
 
@@ -56,7 +57,7 @@ class HomeSelectionBarController(
     private var colors: HarrixColors by mutableStateOf(resolveHarrixColors(activity))
     private var uiState: HomeSelectionBarUiState by mutableStateOf(HomeSelectionBarUiState())
     private var quickMenuItems: List<MenuItem> = emptyList()
-    private var moreMenuItems: List<MenuItem> = emptyList()
+    private var moreMenuItemById: Map<Int, MenuItem> = emptyMap()
     private var slideAnimation: SpringAnimation? = null
     private var fadeAnimation: ViewPropertyAnimator? = null
 
@@ -81,7 +82,7 @@ class HomeSelectionBarController(
                     colors = currentColors,
                     state = currentState,
                     onAction = ::onActionClicked,
-                    onMore = ::onMoreClicked,
+                    onMoreAction = ::onMoreActionClicked,
                 )
             }
         }
@@ -126,7 +127,7 @@ class HomeSelectionBarController(
         this.mode = null
         this.adapter = null
         quickMenuItems = emptyList()
-        moreMenuItems = emptyList()
+        moreMenuItemById = emptyMap()
         topBar.exitSelectionMode()
         hideBar()
     }
@@ -185,8 +186,47 @@ class HomeSelectionBarController(
             key == null || !quickKeys.contains(key)
         }
 
+        val menuItemById = HashMap<Int, MenuItem>()
+        val moreEntries = ArrayList<SelectionMenuActionUi>()
+        moreItems.forEach { item ->
+            val subMenu = item.subMenu
+            val children = ArrayList<SelectionMenuActionUi>()
+            if (subMenu != null) {
+                for (i in 0 until subMenu.size()) {
+                    val child = subMenu.getItem(i)
+                    if (!child.isVisible) continue
+                    menuItemById[child.itemId] = child
+                    children.add(
+                        SelectionMenuActionUi(
+                            id = child.itemId,
+                            title = child.title?.toString().orEmpty(),
+                            enabled = child.isEnabled,
+                        )
+                    )
+                }
+            }
+            if (children.isNotEmpty()) {
+                moreEntries.add(
+                    SelectionMenuActionUi(
+                        id = item.itemId,
+                        title = item.title?.toString().orEmpty(),
+                        enabled = item.isEnabled,
+                        children = children,
+                    )
+                )
+            } else if (subMenu == null) {
+                menuItemById[item.itemId] = item
+                moreEntries.add(
+                    SelectionMenuActionUi(
+                        id = item.itemId,
+                        title = item.title?.toString().orEmpty(),
+                        enabled = item.isEnabled,
+                    )
+                )
+            }
+        }
         quickMenuItems = quickItems
-        moreMenuItems = moreItems
+        moreMenuItemById = menuItemById
         uiState = HomeSelectionBarUiState(
             actions = quickItems.map { item ->
                 SelectionActionUi(
@@ -196,7 +236,8 @@ class HomeSelectionBarController(
                     enabled = item.isEnabled,
                 )
             },
-            showMore = moreItems.isNotEmpty(),
+            moreActions = moreEntries,
+            showMore = moreEntries.isNotEmpty(),
         )
     }
 
@@ -210,9 +251,11 @@ class HomeSelectionBarController(
         }
     }
 
-    private fun onMoreClicked() {
+    private fun onMoreActionClicked(itemId: Int) {
         val activeMode = mode ?: return
-        showMoreMenu(composeView, moreMenuItems, activeMode)
+        val item = moreMenuItemById[itemId] ?: return
+        if (item.hasSubMenu()) return
+        performItem(item, activeMode)
     }
 
     private fun showSubmenu(anchor: View, parent: MenuItem, activeMode: SelectionActionMode) {

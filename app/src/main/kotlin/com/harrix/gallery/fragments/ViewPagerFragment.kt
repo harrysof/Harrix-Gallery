@@ -62,6 +62,16 @@ abstract class ViewPagerFragment : Fragment() {
         fun onDetailsSheetSwipeUpDrag(distanceUp: Float, velocityUp: Float) {}
 
         fun onDetailsSheetSwipeUpEnd(distanceUp: Float, velocityUp: Float, canceled: Boolean) {}
+
+        fun rotateCurrentMediaOrientation() {}
+
+        fun shareCurrentMedia() {}
+
+        fun editCurrentMedia() {}
+
+        fun deleteCurrentMedia() {}
+
+        fun moveCurrentMedia() {}
     }
 
     fun getPathToLoad(medium: Medium): String {

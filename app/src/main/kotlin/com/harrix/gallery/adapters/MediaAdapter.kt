@@ -8,6 +8,7 @@ import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import androidx.recyclerview.widget.GridLayoutManager
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.allViews
@@ -64,6 +65,7 @@ import com.harrix.gallery.extensions.fixDateTaken
 import com.harrix.gallery.extensions.getShortcutImage
 import com.harrix.gallery.extensions.handleMediaManagementPrompt
 import com.harrix.gallery.extensions.isCompressibleImage
+import com.harrix.gallery.helpers.isHarrixImage
 import com.harrix.gallery.extensions.launchCompressImagesDialog
 import com.harrix.gallery.extensions.launchConvertImagesDialog
 import com.harrix.gallery.extensions.launchResizeImageDialog
@@ -535,7 +537,7 @@ class MediaAdapter(
     }
 
     private fun rotateSelection(degrees: Int) {
-        val paths = getSelectedPaths().filter { it.isImageFast() }
+        val paths = getSelectedPaths().filter { it.isHarrixImage() }
 
         if (paths.any { activity.needsStupidWritePermissions(it) }) {
             activity.handleSAFDialog(paths.first { activity.needsStupidWritePermissions(it) }) {
@@ -769,19 +771,34 @@ class MediaAdapter(
 
             favorite.beVisibleIf(medium.isFavorite && config.markFavoriteItems)
 
-            playPortraitOutline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
-            if (medium.isVideo()) {
-                playPortraitOutline?.setImageResource(
-                    if (isListViewType) {
-                        org.fossify.commons.R.drawable.ic_play_outline_vector
-                    } else {
-                        org.fossify.commons.R.drawable.ic_play_vector
-                    }
-                )
-                playPortraitOutline?.beVisible()
-            } else if (medium.isPortrait()) {
-                playPortraitOutline?.setImageResource(R.drawable.ic_portrait_photo_vector)
-                playPortraitOutline?.beVisibleIf(showFileTypes)
+            val tinyGrid = !isListViewType && isTinyGridCell()
+            val hideVideoBadge = medium.isVideo() && tinyGrid
+            if (hideVideoBadge) {
+                playIconHolder?.beGone()
+                playPortraitOutline?.beGone()
+                videoDuration?.beGone()
+            } else {
+                playIconHolder?.beVisible()
+                playPortraitOutline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
+                if (medium.isVideo()) {
+                    playPortraitOutline?.setImageResource(
+                        if (isListViewType) {
+                            org.fossify.commons.R.drawable.ic_play_outline_vector
+                        } else {
+                            org.fossify.commons.R.drawable.ic_play_vector
+                        }
+                    )
+                    playPortraitOutline?.beVisible()
+                } else if (medium.isPortrait()) {
+                    playPortraitOutline?.setImageResource(R.drawable.ic_portrait_photo_vector)
+                    playPortraitOutline?.beVisibleIf(showFileTypes)
+                }
+
+                val showVideoDuration = medium.isVideo() && config.showThumbnailVideoDuration
+                if (showVideoDuration) {
+                    videoDuration?.text = medium.videoDuration.getFormattedDuration()
+                }
+                videoDuration?.beVisibleIf(showVideoDuration)
             }
 
             if (showFileTypes && (medium.isGIF() || medium.isRaw() || medium.isSVG())) {
@@ -800,12 +817,6 @@ class MediaAdapter(
             mediumName.beVisibleIf(displayFilenames || isListViewType)
             mediumName.text = medium.name
             mediumName.tag = medium.path
-
-            val showVideoDuration = medium.isVideo() && config.showThumbnailVideoDuration
-            if (showVideoDuration) {
-                videoDuration?.text = medium.videoDuration.getFormattedDuration()
-            }
-            videoDuration?.beVisibleIf(showVideoDuration)
             if (isListViewType) {
                 videoDuration?.setTextColor(textColor)
             }
@@ -883,11 +894,29 @@ class MediaAdapter(
         }
     }
 
+    private fun isTinyGridCell(): Boolean {
+        if (isListViewType) return false
+        val layoutManager = recyclerView.layoutManager as? GridLayoutManager ?: return false
+        val spans = layoutManager.spanCount.coerceAtLeast(1)
+        val available = if (layoutManager.orientation == GridLayoutManager.HORIZONTAL) {
+            recyclerView.height - recyclerView.paddingTop - recyclerView.paddingBottom
+        } else {
+            recyclerView.width - recyclerView.paddingLeft - recyclerView.paddingRight
+        }
+        if (available <= 0) return false
+        val cellDp = (available.toFloat() / spans) / resources.displayMetrics.density
+        return cellDp < MIN_LEGIBLE_THUMBNAIL_BADGE_DP
+    }
+
     private fun setupSection(view: View, section: ThumbnailSection) {
         ThumbnailSectionBinding.bind(view).apply {
             thumbnailSection.text = section.title
             thumbnailSection.setTextColor(textColor)
         }
+    }
+
+    private companion object {
+        const val MIN_LEGIBLE_THUMBNAIL_BADGE_DP = 72f
     }
 
     override fun onChange(position: Int): String {

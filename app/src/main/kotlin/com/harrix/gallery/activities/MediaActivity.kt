@@ -61,6 +61,7 @@ import com.harrix.gallery.databases.GalleryDatabase
 import com.harrix.gallery.databinding.ActivityMediaBinding
 import com.harrix.gallery.helpers.HomeSelectionBarController
 import com.harrix.gallery.helpers.SelectionKind
+import com.harrix.gallery.helpers.isHarrixMediaFile
 import com.harrix.gallery.dialogs.ChangeGroupingDialog
 import com.harrix.gallery.dialogs.ChangeSortingDialog
 import com.harrix.gallery.dialogs.ChangeViewTypeDialog
@@ -210,7 +211,13 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             mAllowPickingMultiple = getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         }
 
-        binding.mediaRefreshLayout.setOnRefreshListener { getMedia() }
+        binding.mediaRefreshLayout.setOnRefreshListener {
+            if (mIsGettingMedia) {
+                binding.mediaRefreshLayout.isRefreshing = false
+            } else {
+                getMedia()
+            }
+        }
         try {
             mPath = intent.getStringExtra(DIRECTORY) ?: ""
         } catch (e: Exception) {
@@ -1084,7 +1091,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
     override fun tryDeleteFiles(fileDirItems: ArrayList<FileDirItem>, skipRecycleBin: Boolean) {
         val filtered = fileDirItems
-            .filter { !getIsPathDirectory(it.path) && it.path.isMediaFile() } as ArrayList
+            .filter { !getIsPathDirectory(it.path) && it.path.isHarrixMediaFile() } as ArrayList
         if (filtered.isEmpty()) {
             return
         }

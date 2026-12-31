@@ -174,6 +174,16 @@ data class MediaDetails(
                     if (it.width > 0 && it.height > 0) return it.width to it.height
                 }
             }
+            if (medium.name.endsWith(".ico", ignoreCase = true) || medium.name.endsWith(".cur", ignoreCase = true)) {
+                IcoDecoder.readSize(context, file.absolutePath)?.let {
+                    if (it.x > 0 && it.y > 0) return it.x to it.y
+                }
+            }
+            if (medium.name.endsWith(".tif", ignoreCase = true) || medium.name.endsWith(".tiff", ignoreCase = true)) {
+                TiffDecoder.readSize(context, file.absolutePath)?.let {
+                    if (it.x > 0 && it.y > 0) return it.x to it.y
+                }
+            }
 
             return context.getResolution(file.absolutePath)?.let { it.x to it.y }
         }

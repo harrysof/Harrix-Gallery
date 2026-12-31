@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_launcher_name">Harrix Gallery</string>
-    <string name="home_title">Gallery</string>
+    <string name="home_title">HARRIX GALLERY</string>
     <string name="panorama_not_available">Panorama viewer isn\'t available yet</string>
     <string name="clear_search">Clear search</string>
     <string name="edit">Edit</string>
@@ -656,6 +656,9 @@
     <string name="number_separator">Separator</string>
     <string name="number_position">Position</string>
     <string name="play">Play</string>
+    <string name="pause_playback">Pause</string>
+    <string name="mute_playback">Mute</string>
+    <string name="unmute_playback">Unmute</string>
     <string name="toggle_mute">Toggle mute</string>
     <string name="slow_down">Slow down</string>
     <string name="speed_up">Speed up</string>

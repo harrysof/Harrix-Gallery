@@ -35,6 +35,7 @@ import com.harrix.gallery.extensions.getCachedDirectories
 import com.harrix.gallery.extensions.getDirsToShow
 import com.harrix.gallery.extensions.getDistinctPath
 import com.harrix.gallery.extensions.getSortedDirectories
+import com.harrix.gallery.helpers.FolderGridSpacingDecoration
 import com.harrix.gallery.models.Directory
 
 class PickDirectoryDialog(
@@ -63,6 +64,16 @@ class PickDirectoryDialog(
         (binding.directoriesGrid.layoutManager as MyGridLayoutManager).apply {
             orientation = if (activity.config.scrollHorizontally && isGridViewType) RecyclerView.HORIZONTAL else RecyclerView.VERTICAL
             spanCount = if (isGridViewType) activity.config.dirColumnCnt else 1
+        }
+        if (isGridViewType && !activity.config.scrollHorizontally) {
+            binding.directoriesGrid.addItemDecoration(FolderGridSpacingDecoration(activity))
+            val outerPad = (8f * activity.resources.displayMetrics.density).toInt()
+            binding.directoriesGrid.setPadding(
+                binding.directoriesGrid.paddingLeft + outerPad,
+                binding.directoriesGrid.paddingTop,
+                binding.directoriesGrid.paddingRight + outerPad,
+                binding.directoriesGrid.paddingBottom,
+            )
         }
 
         binding.directoriesFastscroller.updateColors(activity.getProperPrimaryColor())

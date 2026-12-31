@@ -219,6 +219,7 @@ fun BaseSimpleActivity.convertImageToFile(
         .apply(
             RequestOptions()
                 .format(DecodeFormat.PREFER_ARGB_8888)
+                .disallowHardwareConfig()
                 .skipMemoryCache(true)
                 .diskCacheStrategy(DiskCacheStrategy.NONE),
         )

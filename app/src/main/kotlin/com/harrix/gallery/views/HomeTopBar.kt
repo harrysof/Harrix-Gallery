@@ -225,7 +225,12 @@ class HomeTopBar @JvmOverloads constructor(
         }
 
         addDirect(R.id.sort, R.drawable.ic_sort_vector)
-        addDirect(R.id.filter, R.drawable.ic_filter_vector)
+        val recycleItem = menu.findItem(R.id.open_recycle_bin)
+        if (recycleItem != null && recycleItem.isVisible) {
+            addDirect(R.id.open_recycle_bin, R.drawable.ic_recycle_bin_vector)
+        } else {
+            addDirect(R.id.filter, R.drawable.ic_filter_vector)
+        }
 
         val showSearch = menu.findItem(R.id.search)?.isVisible != false
         val overflow = (0 until menu.size())

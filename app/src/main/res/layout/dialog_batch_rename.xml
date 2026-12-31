@@ -107,8 +107,8 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/batch_rename_preview_list"
             android:layout_width="match_parent"
-            android:layout_height="108dp"
-            android:layout_marginTop="6dp"
+            android:layout_height="236dp"
+            android:layout_marginTop="10dp"
             android:clipToPadding="false"
             android:overScrollMode="ifContentScrolls"
             android:scrollbars="none" />

@@ -112,7 +112,7 @@ fun HomeTopBarContent(
     val bottomPadding = lerp(12.dp, 8.dp, collapse)
     val titleRowHeight = lerp(72.dp, 48.dp, collapse)
     val titleGap = lerp(8.dp, 6.dp, collapse)
-    val titleSize = (32f + (20f - 32f) * collapse).sp
+    val titleSize = (18f + (13f - 18f) * collapse).sp
 
     Column(
         modifier = Modifier
@@ -132,7 +132,7 @@ fun HomeTopBarContent(
                 fontSize = titleSize,
                 lineHeight = (titleSize.value * 1.12f).sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.6f + 0.3f * collapse).sp,
+                letterSpacing = (-0.5f + 0.2f * collapse).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),

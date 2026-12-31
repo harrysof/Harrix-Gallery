@@ -8,6 +8,7 @@ import com.bumptech.glide.Registry
 import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.module.AppGlideModule
 import com.caverock.androidsvg.SVG
+import com.harrix.gallery.helpers.IcoModelLoaderFactory
 
 import java.io.InputStream
 
@@ -15,6 +16,7 @@ import java.io.InputStream
 class SvgModule : AppGlideModule() {
     override fun registerComponents(context: Context, glide: Glide, registry: Registry) {
         registry.register(SVG::class.java, PictureDrawable::class.java, SvgDrawableTranscoder()).append(InputStream::class.java, SVG::class.java, SvgDecoder())
+        registry.prepend(String::class.java, android.graphics.Bitmap::class.java, IcoModelLoaderFactory(context))
     }
 
     override fun isManifestParsingEnabled() = false

@@ -5,8 +5,8 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingTop="7dp"
+    android:paddingBottom="7dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -20,8 +20,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="middle"
             android:fontFamily="@font/manrope_regular"
-            android:maxLines="1"
-            android:textSize="11.5sp"
+            android:maxLines="2"
+            android:textSize="12.5sp"
             tools:text="IMG_20261224_183012.jpg" />
 
         <TextView
@@ -30,8 +30,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="middle"
             android:fontFamily="@font/manrope_medium"
-            android:maxLines="1"
-            android:textSize="13.5sp"
+            android:maxLines="2"
+            android:textSize="15sp"
             tools:text="Holiday_2026-12-24_001.jpg" />
 
     </LinearLayout>
@@ -42,10 +42,10 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:fontFamily="@font/manrope_medium"
-        android:maxWidth="110dp"
-        android:maxLines="1"
+        android:maxWidth="120dp"
+        android:maxLines="2"
         android:ellipsize="end"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:visibility="gone"
         tools:text="Forbidden characters"
         tools:visibility="visible" />

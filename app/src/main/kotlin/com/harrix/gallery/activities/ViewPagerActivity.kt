@@ -63,7 +63,6 @@ import org.fossify.commons.extensions.convertToBitmap
 import org.fossify.commons.extensions.formatSize
 import org.fossify.commons.extensions.formatDate
 import org.fossify.commons.extensions.updateLastModified
-import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.getDataColumn
 import org.fossify.commons.extensions.getDoesFilePathExist
 import org.fossify.commons.extensions.getDuration
@@ -178,6 +177,7 @@ import com.harrix.gallery.helpers.HxVideoControlsStyler
 import com.harrix.gallery.helpers.HxVideoRealtimeBlur
 import com.harrix.gallery.helpers.MediaProperty
 import com.harrix.gallery.helpers.effectiveVideoControlsStyle
+import com.harrix.gallery.helpers.isHarrixMediaFile
 import com.harrix.gallery.helpers.hxPalette
 import com.harrix.gallery.views.HxInfoSheetLayout
 import com.harrix.gallery.helpers.rippleDrawable
@@ -355,7 +355,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     fun refreshMenuItems() {
         val currentMedium = getCurrentMedium() ?: return
         currentMedium.isFavorite = mFavoritePaths.contains(currentMedium.path)
-        val visibleBottomActions = if (config.bottomActions) config.visibleBottomActions else 0
+        val isVideo = currentMedium.isVideo()
+        val visibleBottomActions = if (config.bottomActions && !isVideo) config.visibleBottomActions else 0
 
         runOnUiThread {
             val rotationDegrees = getCurrentPhotoFragment()?.mCurrentRotationDegrees ?: 0
@@ -394,19 +395,37 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 findItem(R.id.menu_restore_file).isVisible = currentMedium.path.startsWith(recycleBinPath)
                 findItem(R.id.menu_create_shortcut).isVisible = true
                 findItem(R.id.menu_change_orientation).isVisible = rotationDegrees == 0 && visibleBottomActions and BOTTOM_ACTION_CHANGE_ORIENTATION == 0
-                findItem(R.id.menu_rotate).setShowAsAction(
-                    if (rotationDegrees != 0) {
-                        MenuItem.SHOW_AS_ACTION_ALWAYS
-                    } else {
-                        MenuItem.SHOW_AS_ACTION_IF_ROOM
-                    }
-                )
+                findItem(R.id.menu_playback_speed)?.isVisible = isVideo
+                applyViewerMenuActions(isVideo, rotationDegrees)
             }
             binding.mediumViewerToolbar.menu.applyHiddenMenuItems(resources, config.hiddenViewerMenuItems)
 
             if (visibleBottomActions != 0) {
                 updateBottomActionIcons(currentMedium)
             }
+        }
+    }
+
+    private fun applyViewerMenuActions(isVideo: Boolean, rotationDegrees: Int) {
+        binding.mediumViewerToolbar.menu.apply {
+            findItem(R.id.menu_save_as)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_ALWAYS)
+            findItem(R.id.menu_delete)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_ALWAYS)
+            findItem(R.id.menu_share)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_ALWAYS)
+            findItem(R.id.menu_rotate)?.setShowAsAction(
+                when {
+                    isVideo -> MenuItem.SHOW_AS_ACTION_NEVER
+                    rotationDegrees != 0 -> MenuItem.SHOW_AS_ACTION_ALWAYS
+                    else -> MenuItem.SHOW_AS_ACTION_IF_ROOM
+                }
+            )
+            findItem(R.id.menu_hide)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            findItem(R.id.menu_unhide)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            findItem(R.id.menu_edit)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            findItem(R.id.menu_add_to_favorites)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            findItem(R.id.menu_remove_from_favorites)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            findItem(R.id.menu_slideshow)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            findItem(R.id.menu_settings)?.setShowAsAction(if (isVideo) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            findItem(R.id.menu_playback_speed)?.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         }
     }
 
@@ -431,8 +450,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private fun setupOptionsMenu() {
         binding.mediumViewerToolbar.apply {
             setTitleTextColor(Color.WHITE)
-            overflowIcon = resources.getColoredDrawableWithColor(R.drawable.ic_three_dots_vector, Color.WHITE)
-            navigationIcon = resources.getColoredDrawableWithColor(R.drawable.ic_arrow_left_vector, Color.WHITE)
+            overflowIcon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_hx_more)
+            navigationIcon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_hx_back)
             setNavigationIconTint(Color.WHITE)
         }
 
@@ -471,6 +490,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 R.id.menu_resize -> resizeImage()
                 R.id.menu_convert -> convertImage()
                 R.id.menu_compress -> compressImage()
+                R.id.menu_playback_speed -> (getCurrentFragment() as? VideoFragment)?.showPlaybackSpeedPicker()
                 R.id.menu_settings -> launchSettings()
                 R.id.menu_copy_to_clipboard -> copyImageToClipboard()
                 else -> return@setOnMenuItemClickListener false
@@ -1037,7 +1057,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     }
 
     private fun initBottomActionsLayout() {
-        if (config.bottomActions) {
+        val isVideo = getCurrentMedium()?.isVideo() == true
+        if (config.bottomActions && !isVideo) {
             binding.bottomActions.root.beVisible()
         } else {
             binding.bottomActions.root.beGone()
@@ -1205,32 +1226,19 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     }
 
     private fun applyViewerToolbarAppearance() {
-        val medium = getCurrentMedium()
-        if (medium?.isVideo() == true) {
-            val style = effectiveVideoControlsStyle(config.videoControlsStyle)
-            val targets = HxVideoControlsStyler.applyToolbar(
+        mToolbarBlur?.setTargets(emptyList())
+        mToolbarBlur?.refresh()
+        if (mToolbarVideoStyleActive) {
+            HxVideoControlsStyler.applyToolbar(
                 context = this,
                 binding = binding.bottomActions,
-                style = style,
-                opacityPercent = config.videoControlsToolbarOpacity,
+                style = HxVideoControlsStyle.TRANSPARENT,
+                opacityPercent = 92,
+                resetToPlain = true,
             )
-            mToolbarVideoStyleActive = true
-            mToolbarBlur?.setTargets(targets)
-            mToolbarBlur?.refresh()
-        } else {
-            mToolbarBlur?.setTargets(emptyList())
-            mToolbarBlur?.refresh()
-            if (mToolbarVideoStyleActive) {
-                HxVideoControlsStyler.applyToolbar(
-                    context = this,
-                    binding = binding.bottomActions,
-                    style = HxVideoControlsStyle.TRANSPARENT,
-                    opacityPercent = 92,
-                    resetToPlain = true,
-                )
-                mToolbarVideoStyleActive = false
-            }
+            mToolbarVideoStyleActive = false
         }
+        initBottomActionsLayout()
     }
 
     private fun updateBottomActionIcons(medium: Medium?) {
@@ -1407,7 +1415,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private fun deleteConfirmed() {
         val currentMedium = getCurrentMedium()
         val path = currentMedium?.path ?: return
-        if (getIsPathDirectory(path) || !path.isMediaFile()) {
+        if (getIsPathDirectory(path) || !path.isHarrixMediaFile()) {
             return
         }
 
@@ -1637,6 +1645,27 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         fullscreenToggled()
     }
 
+    override fun rotateCurrentMediaOrientation() {
+        val toLandscape = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        toggleOrientation(if (toLandscape) SCREEN_ORIENTATION_LANDSCAPE else SCREEN_ORIENTATION_PORTRAIT)
+    }
+
+    override fun shareCurrentMedia() {
+        shareMediumPath(getCurrentPath())
+    }
+
+    override fun editCurrentMedia() {
+        openEditor(getCurrentPath())
+    }
+
+    override fun deleteCurrentMedia() {
+        checkDeleteConfirmation()
+    }
+
+    override fun moveCurrentMedia() {
+        moveFileTo()
+    }
+
     override fun isDetailsSheetVisible(): Boolean =
         mDetailsSheetVisible || infoSheet.isOpenOrAnimating
 
@@ -1741,14 +1770,17 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         val hidden = sheetPosition.coerceIn(0f, 1f)
         val reveal = 1f - hidden
         val actions = binding.bottomActions.root
+        val isVideo = getCurrentMedium()?.isVideo() == true
         actions.animate().cancel()
-        val baseAlpha = if (config.bottomActions && !mIsFullScreen) 1f else 0f
+        val baseAlpha = if (config.bottomActions && !mIsFullScreen && !isVideo) 1f else 0f
         actions.alpha = baseAlpha * reveal
-        if (!mIsFullScreen) {
+        if (!mIsFullScreen && !isVideo) {
             actions.translationY = 0f
             if (reveal > 0.999f && config.bottomActions) {
                 actions.visibility = View.VISIBLE
             }
+        } else if (isVideo) {
+            actions.visibility = View.GONE
         }
         actions.isClickable = baseAlpha > 0f && reveal > 0.99f
         (getCurrentFragment() as? VideoFragment)?.setSheetChromeFade(hidden)
@@ -2018,13 +2050,15 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         binding.viewPager.adapter?.let {
             (it as MyPagerAdapter).toggleFullscreen(mIsFullScreen)
             val showChrome = !mIsFullScreen
+            val isVideo = getCurrentMedium()?.isVideo() == true
             val density = resources.displayMetrics.density
             binding.topShadow.animate().cancel()
             binding.topShadow.animate()
                 .alpha(if (showChrome) 1f else 0f)
                 .setDuration(HxMotion.STANDARD)
                 .start()
-            HxMotion.reveal(binding.bottomActions.root, showChrome, translationY = 22f * density, duration = HxMotion.STANDARD)
+            val showBottomActions = showChrome && !isVideo && config.bottomActions
+            HxMotion.reveal(binding.bottomActions.root, showBottomActions, translationY = 22f * density, duration = HxMotion.STANDARD)
             HxMotion.reveal(binding.mediumViewerAppbar, showChrome, translationY = -14f * density, duration = HxMotion.STANDARD)
             mToolbarBlur?.refresh()
             if (showChrome) {
@@ -2062,10 +2096,10 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             updateActionbarTitle()
             refreshMenuItems()
             applyViewerToolbarAppearance()
+            applySheetChromeFade(if (mDetailsSheetVisible) 1f else 0f)
             if (mDetailsSheetVisible) {
                 refreshDetailsForCurrentMedium()
             }
-            applySheetChromeFade(if (mDetailsSheetVisible) 1f else 0f)
             scheduleSwipe()
         }
     }

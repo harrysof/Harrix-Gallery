@@ -11,12 +11,12 @@
         app:showAsAction="always" />
     <item
         android:id="@+id/menu_delete"
-        android:icon="@drawable/ic_delete_vector"
+        android:icon="@drawable/ic_hx_delete"
         android:title="@string/delete"
         app:showAsAction="always" />
     <item
         android:id="@+id/menu_share"
-        android:icon="@drawable/ic_share_vector"
+        android:icon="@drawable/ic_hx_share"
         android:title="@string/share"
         app:showAsAction="always" />
     <item
@@ -82,7 +82,7 @@
         app:showAsAction="never" />
     <item
         android:id="@+id/menu_edit"
-        android:icon="@drawable/ic_edit_vector"
+        android:icon="@drawable/ic_hx_edit"
         android:title="@string/edit"
         app:showAsAction="ifRoom" />
     <item
@@ -149,6 +149,10 @@
         android:icon="@drawable/ic_slideshow_vector"
         android:title="@string/slideshow"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/menu_playback_speed"
+        android:title="@string/playback_speed"
+        app:showAsAction="never" />
     <item
         android:id="@+id/menu_settings"
         android:icon="@drawable/ic_settings_cog_vector"

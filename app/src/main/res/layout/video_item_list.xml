@@ -68,6 +68,7 @@
         tools:text="My photo" />
 
     <LinearLayout
+        android:id="@+id/play_icon_holder"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"

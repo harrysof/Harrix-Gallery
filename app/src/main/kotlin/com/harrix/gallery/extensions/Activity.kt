@@ -92,6 +92,7 @@ fun Activity.launchGesturePlayer(path: String, extras: HashMap<String, Boolean> 
         runOnUiThread {
             Intent(applicationContext, VideoPlayerActivity::class.java).apply {
                 setDataAndType(newUri, mimeType)
+                putExtra(REAL_FILE_PATH, path)
                 for ((key, value) in extras) putExtra(key, value)
                 startActivity(this)
             }
@@ -865,7 +866,9 @@ fun BaseSimpleActivity.resizeImage(oldPath: String, newPath: String, size: Point
     val inputStream = contentResolver.openInputStream(Uri.fromFile(File(oldPath)))
     oldExif = ExifInterface(inputStream!!)
 
-    val newBitmap = Glide.with(applicationContext).asBitmap().load(oldPath).submit(size.x, size.y).get()
+    val newBitmap = Glide.with(applicationContext).asBitmap().load(oldPath)
+        .apply(RequestOptions().disallowHardwareConfig())
+        .submit(size.x, size.y).get()
 
     val newFile = File(newPath)
     val newFileDirItem = FileDirItem(newPath, newPath.getFilenameFromPath())

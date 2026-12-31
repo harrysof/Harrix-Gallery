@@ -10,6 +10,7 @@ import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
 import com.harrix.gallery.helpers.hxPalette
 import com.harrix.gallery.helpers.installPressFeedback
+import com.harrix.gallery.helpers.isHarrixMediaFile
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.views.MyGridLayoutManager
@@ -274,7 +275,7 @@ class SearchActivity : SimpleActivity(), MediaOperationsListener {
     }
 
     override fun tryDeleteFiles(fileDirItems: ArrayList<FileDirItem>, skipRecycleBin: Boolean) {
-        val filtered = fileDirItems.filter { File(it.path).isFile && it.path.isMediaFile() } as ArrayList
+        val filtered = fileDirItems.filter { File(it.path).isFile && it.path.isHarrixMediaFile() } as ArrayList
         if (filtered.isEmpty()) {
             return
         }

@@ -15,7 +15,6 @@ import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.getDoesFilePathExist
 import org.fossify.commons.extensions.getFilenameFromPath
 import org.fossify.commons.extensions.getFilenameFromUri
@@ -78,6 +77,7 @@ import com.harrix.gallery.helpers.SHOW_FAVORITES
 import com.harrix.gallery.helpers.SKIP_AUTHENTICATION
 import com.harrix.gallery.helpers.TYPE_GIFS
 import com.harrix.gallery.helpers.TYPE_IMAGES
+import com.harrix.gallery.helpers.isHarrixImage
 import com.harrix.gallery.helpers.TYPE_PORTRAITS
 import com.harrix.gallery.helpers.TYPE_RAWS
 import com.harrix.gallery.helpers.TYPE_SVGS
@@ -156,7 +156,7 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
     override fun onSwipeDown(): Boolean = false
 
     fun refreshMenuItems() {
-        val visibleBottomActions = if (config.bottomActions) config.visibleBottomActions else 0
+        val visibleBottomActions = if (config.bottomActions && !mIsVideo) config.visibleBottomActions else 0
 
         binding.fragmentViewerToolbar.menu.apply {
             findItem(R.id.menu_set_as).isVisible = mMedium?.isImage() == true && visibleBottomActions and BOTTOM_ACTION_SET_AS == 0
@@ -164,6 +164,11 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
             findItem(R.id.menu_properties).isVisible = mUri?.scheme == "file" && visibleBottomActions and BOTTOM_ACTION_PROPERTIES == 0
             findItem(R.id.menu_share).isVisible = visibleBottomActions and BOTTOM_ACTION_SHARE == 0
             findItem(R.id.menu_show_on_map).isVisible = visibleBottomActions and BOTTOM_ACTION_SHOW_ON_MAP == 0
+            if (mIsVideo) {
+                for (i in 0 until size()) {
+                    getItem(i).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+                }
+            }
         }
         binding.fragmentViewerToolbar.menu.applyHiddenMenuItems(resources, config.hiddenViewerMenuItems)
     }
@@ -171,8 +176,9 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
     private fun setupOptionsMenu() {
         binding.fragmentViewerToolbar.apply {
             setTitleTextColor(Color.WHITE)
-            overflowIcon = resources.getColoredDrawableWithColor(org.fossify.commons.R.drawable.ic_three_dots_vector, Color.WHITE)
-            navigationIcon = resources.getColoredDrawableWithColor(org.fossify.commons.R.drawable.ic_arrow_left_vector, Color.WHITE)
+            overflowIcon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_hx_more)
+            navigationIcon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_hx_back)
+            setNavigationIconTint(Color.WHITE)
         }
 
         updateMenuItemColors(binding.fragmentViewerToolbar.menu, forceWhiteIcons = true)
@@ -319,6 +325,9 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
             if (intent.extras != null) {
                 putExtras(intent.extras!!)
             }
+            if (mUri?.scheme == "file") {
+                mUri?.path?.let { putExtra(org.fossify.commons.helpers.REAL_FILE_PATH, it) }
+            }
 
             startActivity(this)
         }
@@ -377,7 +386,7 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
 
     private fun isFileTypeVisible(path: String): Boolean {
         val filter = config.filterMedia
-        return !(path.isImageFast() && filter and TYPE_IMAGES == 0 ||
+        return !(path.isHarrixImage() && filter and TYPE_IMAGES == 0 ||
             path.isVideoFast() && filter and TYPE_VIDEOS == 0 ||
             path.isGif() && filter and TYPE_GIFS == 0 ||
             path.isRawFast() && filter and TYPE_RAWS == 0 ||
@@ -400,6 +409,18 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
             strokeColor = palette.border,
             strokeWidthPx = density,
         )
+        mToolbarBlur?.setTargets(emptyList())
+        mToolbarBlur?.refresh()
+        if (mToolbarVideoStyleActive) {
+            HxVideoControlsStyler.applyToolbar(
+                context = this,
+                binding = binding.bottomActions,
+                style = HxVideoControlsStyle.TRANSPARENT,
+                opacityPercent = 92,
+                resetToPlain = true,
+            )
+            mToolbarVideoStyleActive = false
+        }
         listOf(
             binding.bottomActions.bottomFavorite,
             binding.bottomActions.bottomEdit,
@@ -421,32 +442,23 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
             it.applyPressScale()
         }
         if (mIsVideo) {
-            val style = effectiveVideoControlsStyle(config.videoControlsStyle)
-            val targets = HxVideoControlsStyler.applyToolbar(
-                context = this,
-                binding = binding.bottomActions,
-                style = style,
-                opacityPercent = config.videoControlsToolbarOpacity,
-            )
-            mToolbarVideoStyleActive = true
-            mToolbarBlur?.setTargets(targets)
-            mToolbarBlur?.refresh()
-        } else if (mToolbarVideoStyleActive) {
             mToolbarBlur?.setTargets(emptyList())
             mToolbarBlur?.refresh()
-            HxVideoControlsStyler.applyToolbar(
-                context = this,
-                binding = binding.bottomActions,
-                style = HxVideoControlsStyle.TRANSPARENT,
-                opacityPercent = 92,
-                resetToPlain = true,
-            )
-            mToolbarVideoStyleActive = false
+            if (mToolbarVideoStyleActive) {
+                HxVideoControlsStyler.applyToolbar(
+                    context = this,
+                    binding = binding.bottomActions,
+                    style = HxVideoControlsStyle.TRANSPARENT,
+                    opacityPercent = 92,
+                    resetToPlain = true,
+                )
+                mToolbarVideoStyleActive = false
+            }
         }
     }
 
     private fun initBottomActionsLayout() {
-        if (config.bottomActions) {
+        if (config.bottomActions && !mIsVideo) {
             binding.bottomActions.root.beVisible()
         } else {
             binding.bottomActions.root.beGone()
@@ -527,4 +539,21 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
     override fun isSlideShowActive() = false
 
     override fun isFullScreen() = mIsFullScreen
+
+    override fun rotateCurrentMediaOrientation() {
+        val toLandscape = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        requestedOrientation = if (toLandscape) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+
+    override fun shareCurrentMedia() {
+        mUri?.let { sharePath(it.toString()) }
+    }
+
+    override fun editCurrentMedia() {
+        mUri?.let { openEditor(it.toString()) }
+    }
 }

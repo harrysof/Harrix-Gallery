@@ -4,47 +4,29 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/video_player_holder"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <TextView
-        android:id="@+id/playback_speed_pill"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="@dimen/label_start_margin"
-        android:background="@drawable/hx_pill_bar"
-        android:elevation="10dp"
-        android:fontFamily="@font/manrope_semibold"
-        android:paddingStart="16dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="10dp"
-        android:text="@string/playback_speed_display_text"
-        android:textColor="@android:color/white"
-        android:textSize="12sp"
-        android:visibility="gone"
-        tools:visibility="visible" />
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr"
+    android:background="@android:color/black">
 
     <ImageView
         android:id="@+id/video_preview"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
-        android:scaleType="fitCenter" />
+        android:scaleType="centerCrop" />
 
-    <com.alexvasilkov.gestures.GestureFrameLayout
+    <FrameLayout
         android:id="@+id/video_surface_frame"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
         <TextureView
             android:id="@+id/video_surface"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_centerInParent="true" />
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
 
-    </com.alexvasilkov.gestures.GestureFrameLayout>
+    </FrameLayout>
 
     <com.harrix.gallery.views.MediaSideScroll
         android:id="@+id/video_volume_controller"
@@ -57,43 +39,217 @@
         android:layout_width="@dimen/media_side_slider_width"
         android:layout_height="match_parent" />
 
-    <ImageView
-        android:id="@+id/top_shadow"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_alignBottom="@id/video_appbar"
-        android:layout_alignParentTop="true"
-        android:background="@drawable/gradient_background_flipped"
-        android:contentDescription="@null"
-        android:minHeight="@dimen/default_status_action_height" />
-
-    <TextView
-        android:id="@+id/video_bottom_gradient"
+    <RelativeLayout
+        android:id="@+id/video_controls_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_alignTop="@+id/video_time_holder"
-        android:layout_alignParentBottom="true"
-        android:background="@drawable/gradient_background"
-        tools:ignore="UnknownIdInLayout" />
+        android:clickable="false"
+        android:focusable="false">
 
-    <include
-        android:id="@+id/bottom_video_time_holder"
-        layout="@layout/bottom_video_time_holder"
-        android:layout_width="match_parent"
+        <View
+            android:id="@+id/video_top_gradient"
+            android:layout_width="match_parent"
+            android:layout_height="190dp"
+            android:layout_alignParentTop="true"
+            android:background="@drawable/video_top_scrim"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <View
+            android:id="@+id/video_bottom_gradient"
+            android:layout_width="match_parent"
+            android:layout_height="260dp"
+            android:layout_alignParentBottom="true"
+            android:background="@drawable/video_bottom_scrim"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <LinearLayout
+            android:id="@+id/video_bottom_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="8dp">
+
+            <ImageButton
+                android:id="@+id/video_toggle_play_pause"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/pause_playback"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_pause"
+                android:tint="@android:color/white" />
+
+            <org.fossify.commons.views.MySeekBar
+                android:id="@+id/video_seekbar"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:progressDrawable="@drawable/video_seekbar_track"
+                android:splitTrack="false"
+                android:thumb="@drawable/video_seekbar_thumb" />
+
+            <TextView
+                android:id="@+id/video_time_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/manrope_medium"
+                android:fontFeatureSettings="tnum"
+                android:gravity="end"
+                android:minWidth="76dp"
+                android:singleLine="true"
+                android:textColor="#F2FFFFFF"
+                android:textSize="12sp"
+                tools:text="00:14 / 01:20" />
+
+        </LinearLayout>
+
+        <com.harrix.gallery.views.HxVideoRail
+            android:id="@+id/video_side_rail"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_above="@id/video_bottom_bar"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="88dp"
+            android:layout_marginEnd="6dp"
+            android:layout_marginBottom="8dp">
+
+            <ImageButton
+                android:id="@+id/rail_snapshot"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/screenshot"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_screenshot"
+                android:tint="@android:color/white" />
+
+            <ImageButton
+                android:id="@+id/rail_mute"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/toggle_mute"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_volume_on"
+                android:tint="@android:color/white" />
+
+            <ImageButton
+                android:id="@+id/rail_rotate"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/change_orientation"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_rotate"
+                android:tint="@android:color/white" />
+
+            <ImageButton
+                android:id="@+id/rail_share"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/share"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_share"
+                android:tint="@android:color/white" />
+
+            <ImageButton
+                android:id="@+id/rail_edit"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/edit"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_edit"
+                android:tint="@android:color/white" />
+
+            <ImageButton
+                android:id="@+id/rail_delete"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/delete"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_delete"
+                android:tint="@android:color/white" />
+
+            <ImageButton
+                android:id="@+id/rail_move"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/move"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_hx_move"
+                android:tint="@android:color/white" />
+
+        </com.harrix.gallery.views.HxVideoRail>
+
+        <TextView
+            android:id="@+id/video_scrub_bubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/video_scrub_bubble_bg"
+            android:fontFamily="@font/manrope_semibold"
+            android:fontFeatureSettings="tnum"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:textColor="@android:color/white"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="00:42"
+            tools:visibility="visible" />
+
+    </RelativeLayout>
+
+    <TextView
+        android:id="@+id/playback_speed_pill"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true" />
-
-    <include
-        android:id="@+id/error_message_holder"
-        layout="@layout/layout_media_load_error" />
+        android:layout_alignParentTop="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="@dimen/label_start_margin"
+        android:background="@drawable/playback_pill_background"
+        android:elevation="10dp"
+        android:fontFamily="@font/manrope_semibold"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
+        android:text="@string/playback_speed_display_text"
+        android:textColor="@android:color/white"
+        android:textSize="12sp"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
     <TextView
         android:id="@+id/slide_info"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_above="@id/bottom_video_time_holder"
+        android:layout_alignParentBottom="true"
         android:layout_centerHorizontal="true"
-        android:layout_marginBottom="@dimen/big_margin"
+        android:layout_marginBottom="132dp"
         android:alpha="0"
         android:background="@drawable/black_rounded_background"
         android:gravity="center"
@@ -103,6 +259,10 @@
         android:paddingBottom="@dimen/medium_margin"
         android:textColor="@android:color/white"
         android:textSize="@dimen/extra_big_text_size" />
+
+    <include
+        android:id="@+id/error_message_holder"
+        layout="@layout/layout_media_load_error" />
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/video_appbar"
@@ -117,13 +277,15 @@
             android:id="@+id/video_toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            app:contentInsetStartWithNavigation="8dp"
+            android:background="@android:color/transparent"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             app:contentInsetEnd="0dp"
+            app:contentInsetStartWithNavigation="4dp"
             app:menu="@menu/menu_video_player"
-            app:navigationIcon="@drawable/ic_arrow_left_vector"
+            app:navigationIcon="@drawable/ic_hx_back"
             app:titleTextAppearance="@style/Harrix.TextAppearance.ViewerTitle" />
 
     </com.google.android.material.appbar.AppBarLayout>
+
 </RelativeLayout>

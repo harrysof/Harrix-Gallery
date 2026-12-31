@@ -1,5 +1,6 @@
 package com.harrix.gallery.adapters
 
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
@@ -14,6 +15,7 @@ interface MediaItemBinding {
     val mediaItemHolder: ViewGroup
     val favorite: ImageView
     val playPortraitOutline: ImageView?
+    val playIconHolder: View?
     val fileType: TextView?
     val mediumName: TextView
     val videoDuration: TextView?
@@ -26,6 +28,7 @@ class PhotoListMediaItemBinding(val binding: PhotoItemListBinding) : MediaItemBi
     override val mediaItemHolder: ViewGroup = binding.mediaItemHolder
     override val favorite: ImageView = binding.favorite
     override val playPortraitOutline: ImageView? = null
+    override val playIconHolder: View? = null
     override val fileType: TextView = binding.fileType
     override val mediumName: TextView = binding.mediumName
     override val videoDuration: TextView? = null
@@ -40,6 +43,7 @@ class PhotoGridMediaItemBinding(val binding: PhotoItemGridBinding) : MediaItemBi
     override val mediaItemHolder: ViewGroup = binding.mediaItemHolder
     override val favorite: ImageView = binding.favorite
     override val playPortraitOutline: ImageView? = null
+    override val playIconHolder: View? = null
     override val fileType: TextView = binding.fileType
     override val mediumName: TextView = binding.mediumName
     override val videoDuration: TextView? = null
@@ -54,6 +58,7 @@ class VideoListMediaItemBinding(val binding: VideoItemListBinding) : MediaItemBi
     override val mediaItemHolder: ViewGroup = binding.mediaItemHolder
     override val favorite: ImageView = binding.favorite
     override val playPortraitOutline: ImageView = binding.playPortraitOutline
+    override val playIconHolder: View? = binding.playIconHolder
     override val fileType: TextView? = null
     override val mediumName: TextView = binding.mediumName
     override val videoDuration: TextView = binding.videoDuration
@@ -68,6 +73,7 @@ class VideoGridMediaItemBinding(val binding: VideoItemGridBinding) : MediaItemBi
     override val mediaItemHolder: ViewGroup = binding.mediaItemHolder
     override val favorite: ImageView = binding.favorite
     override val playPortraitOutline: ImageView = binding.playPortraitOutline
+    override val playIconHolder: View? = binding.playIconHolder
     override val fileType: TextView? = null
     override val mediumName: TextView = binding.mediumName
     override val videoDuration: TextView = binding.videoDuration

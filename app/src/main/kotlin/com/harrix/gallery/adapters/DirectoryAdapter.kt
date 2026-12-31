@@ -19,7 +19,6 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.bumptech.glide.Glide
 import com.google.gson.Gson
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
@@ -103,6 +102,8 @@ import com.harrix.gallery.helpers.PATH
 import com.harrix.gallery.helpers.RECYCLE_BIN
 import com.harrix.gallery.helpers.SelectionAdapterActions
 import com.harrix.gallery.helpers.hxPalette
+import com.harrix.gallery.helpers.isHarrixImage
+import com.harrix.gallery.helpers.isHarrixMediaFile
 import com.harrix.gallery.helpers.roundedDrawable
 import com.harrix.gallery.helpers.setSelectionCheckVisible
 import com.harrix.gallery.helpers.ROUNDED_CORNERS_BIG
@@ -116,6 +117,7 @@ import com.harrix.gallery.helpers.TYPE_VIDEOS
 import com.harrix.gallery.interfaces.DirectoryOperationsListener
 import com.harrix.gallery.models.AlbumCover
 import com.harrix.gallery.models.Directory
+import com.harrix.gallery.views.HxPullRefreshLayout
 import java.io.File
 import java.util.Collections
 import kotlin.math.roundToInt
@@ -126,7 +128,7 @@ class DirectoryAdapter(
     val listener: DirectoryOperationsListener?,
     recyclerView: MyRecyclerView,
     val isPickIntent: Boolean,
-    val swipeRefreshLayout: SwipeRefreshLayout? = null,
+    val swipeRefreshLayout: HxPullRefreshLayout? = null,
     itemClick: (Any) -> Unit
 ) :
     MyRecyclerViewAdapter(activity, recyclerView, itemClick), ItemTouchHelperContract,
@@ -142,6 +144,7 @@ class DirectoryAdapter(
     private var currentDirectoriesHash = dirs.hashCode()
     private var lockedFolderPaths = ArrayList<String>()
     private var isDragAndDropping = false
+    private var reorderMoved = false
     private var startReorderDragListener: StartReorderDragListener? = null
 
     private var showMediaCount = config.showFolderMediaCount
@@ -267,18 +270,41 @@ class DirectoryAdapter(
 
     override fun getItemKeyPosition(key: Int) = dirs.indexOfFirst { it.path.hashCode() == key }
 
-    override fun onActionModeCreated() {}
+    override fun onActionModeCreated() {
+        enableDragReorder()
+    }
 
     override fun onActionModeDestroyed() {
         if (isDragAndDropping) {
+            if (reorderMoved) {
+                val reorderedFoldersList = dirs.map { it.path }
+                config.customFoldersOrder = TextUtils.join("|||", reorderedFoldersList)
+                config.directorySorting = SORT_BY_CUSTOM
+            }
             notifyDataSetChanged()
-
-            val reorderedFoldersList = dirs.map { it.path }
-            config.customFoldersOrder = TextUtils.join("|||", reorderedFoldersList)
-            config.directorySorting = SORT_BY_CUSTOM
         }
 
         isDragAndDropping = false
+        reorderMoved = false
+    }
+
+    private fun enableDragReorder() {
+        val wasDragging = isDragAndDropping
+        isDragAndDropping = true
+        if (!wasDragging) {
+            notifyDataSetChanged()
+        }
+        if (startReorderDragListener == null) {
+            val touchHelper = ItemTouchHelper(ItemMoveCallback(this, true))
+            touchHelper.attachToRecyclerView(recyclerView)
+
+            startReorderDragListener = object : StartReorderDragListener {
+                override fun requestDrag(viewHolder: RecyclerView.ViewHolder) {
+                    reorderMoved = false
+                    touchHelper.startDrag(viewHolder)
+                }
+            }
+        }
     }
 
     override fun selectionCount() = selectedKeys.size
@@ -607,20 +633,8 @@ class DirectoryAdapter(
     }
 
     private fun changeOrder() {
-        isDragAndDropping = true
-        notifyDataSetChanged()
+        enableDragReorder()
         actMode?.invalidate()
-
-        if (startReorderDragListener == null) {
-            val touchHelper = ItemTouchHelper(ItemMoveCallback(this, true))
-            touchHelper.attachToRecyclerView(recyclerView)
-
-            startReorderDragListener = object : StartReorderDragListener {
-                override fun requestDrag(viewHolder: RecyclerView.ViewHolder) {
-                    touchHelper.startDrag(viewHolder)
-                }
-            }
-        }
     }
 
     private fun copyFilesTo() {
@@ -644,8 +658,8 @@ class DirectoryAdapter(
             val filter = config.filterMedia
             File(it).listFiles()?.filter {
                 !File(it.absolutePath).isDirectory &&
-                    it.absolutePath.isMediaFile() && (showHidden || !it.name.startsWith('.')) &&
-                    ((it.isImageFast() && filter and TYPE_IMAGES != 0) ||
+                    it.absolutePath.isHarrixMediaFile() && (showHidden || !it.name.startsWith('.')) &&
+                    ((it.name.isHarrixImage() && filter and TYPE_IMAGES != 0) ||
                         (it.isVideoFast() && filter and TYPE_VIDEOS != 0) ||
                         (it.isGif() && filter and TYPE_GIFS != 0) ||
                         (it.isRawFast() && filter and TYPE_RAWS != 0) ||
@@ -1067,6 +1081,7 @@ class DirectoryAdapter(
     }
 
     override fun onRowMoved(fromPosition: Int, toPosition: Int) {
+        reorderMoved = true
         if (fromPosition < toPosition) {
             for (i in fromPosition until toPosition) {
                 Collections.swap(dirs, i, i + 1)

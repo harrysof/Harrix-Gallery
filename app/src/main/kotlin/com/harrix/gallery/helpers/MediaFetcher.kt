@@ -182,6 +182,9 @@ class MediaFetcher(val context: Context) {
             photoExtensions.forEach {
                 query.append("${Images.Media.DATA} LIKE ? OR ")
             }
+            EXTRA_IMAGE_EXTENSIONS.forEach {
+                query.append("${Images.Media.DATA} LIKE ? OR ")
+            }
         }
 
         if (filterMedia and TYPE_PORTRAITS != 0) {
@@ -216,6 +219,9 @@ class MediaFetcher(val context: Context) {
         val args = ArrayList<String>()
         if (filterMedia and TYPE_IMAGES != 0) {
             photoExtensions.forEach {
+                args.add("%$it")
+            }
+            EXTRA_IMAGE_EXTENSIONS.forEach {
                 args.add("%$it")
             }
         }
@@ -318,7 +324,7 @@ class MediaFetcher(val context: Context) {
 
             var path = file.absolutePath
             var isPortrait = false
-            val isImage = path.isImageFast()
+            val isImage = path.isHarrixImage()
             val isVideo = if (isImage) false else path.isVideoFast()
             val isGif = if (isImage || isVideo) false else path.isGif()
             val isRaw = if (isImage || isVideo || isGif) false else path.isRawFast()
@@ -467,7 +473,7 @@ class MediaFetcher(val context: Context) {
                 }
 
                 val isPortrait = false
-                val isImage = path.isImageFast()
+                val isImage = path.isHarrixImage()
                 val isVideo = if (isImage) false else path.isVideoFast()
                 val isGif = if (isImage || isVideo) false else path.isGif()
                 val isRaw = if (isImage || isVideo || isGif) false else path.isRawFast()
@@ -554,7 +560,7 @@ class MediaFetcher(val context: Context) {
             }
 
             val filename = file.name ?: continue
-            val isImage = filename.isImageFast()
+            val isImage = filename.isHarrixImage()
             val isVideo = if (isImage) false else filename.isVideoFast()
             val isGif = if (isImage || isVideo) false else filename.isGif()
             val isRaw = if (isImage || isVideo || isGif) false else filename.isRawFast()

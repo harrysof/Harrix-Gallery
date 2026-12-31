@@ -82,6 +82,8 @@ import com.harrix.gallery.databinding.ActivityMainBinding
 import com.harrix.gallery.helpers.FOLDER_STYLE_ROUNDED_CORNERS
 import com.harrix.gallery.helpers.FolderGridSpacingDecoration
 import com.harrix.gallery.helpers.HomeSelectionBarController
+import com.harrix.gallery.helpers.isHarrixImage
+import com.harrix.gallery.helpers.isHarrixMediaFile
 import com.harrix.gallery.helpers.SelectionKind
 import com.harrix.gallery.dialogs.ChangeSortingDialog
 import com.harrix.gallery.dialogs.ChangeViewTypeDialog
@@ -286,7 +288,13 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             padBottomImeAndSystem = listOf(binding.directoriesGrid)
         )
 
-        binding.directoriesRefreshLayout.setOnRefreshListener { getDirectories() }
+        binding.directoriesRefreshLayout.setOnRefreshListener {
+            if (mIsGettingDirs) {
+                binding.directoriesRefreshLayout.isRefreshing = false
+            } else {
+                getDirectories()
+            }
+        }
         storeStateVariables()
         checkWhatsNewDialog()
         setupLatestMediaId()
@@ -840,9 +848,9 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         existingFolders.forEach { folder ->
             val files = folder.listFiles()
             files?.filter {
-                it.absolutePath.isMediaFile()
+                it.absolutePath.isHarrixMediaFile()
                         && (showHidden || !it.name.startsWith('.'))
-                        && ((it.isImageFast() && filter and TYPE_IMAGES != 0)
+                        && ((it.absolutePath.isHarrixImage() && filter and TYPE_IMAGES != 0)
                         || (it.isVideoFast() && filter and TYPE_VIDEOS != 0)
                         || (it.isGif() && filter and TYPE_GIFS != 0)
                         || (it.isRawFast() && filter and TYPE_RAWS != 0)
@@ -1637,7 +1645,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
                 val hasMediaFile = children?.any {
                     it != null && (
-                            it.isMediaFile()
+                            it.isHarrixMediaFile()
                                     || (it.startsWith("img_", true)
                                     && File(it).isDirectory)
                             )
@@ -1789,7 +1797,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 for (file in files) {
                     if (file.isDirectory && !file.startsWith("${config.internalStoragePath}/Android")) {
                         folders.addAll(getFoldersWithMedia(file.absolutePath))
-                    } else if (file.isFile && file.isMediaFile()) {
+                    } else if (file.isFile && file.absolutePath.isHarrixMediaFile()) {
                         folders.add(file.parent ?: "")
                         break
                     }
